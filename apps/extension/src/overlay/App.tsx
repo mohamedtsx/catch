@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { Hand, List, MousePointer2, Settings2, SquareDashed, X } from "lucide-react";
-import { hierarchy, locate } from "../capture";
+import { Hand, List, MousePointer2, Settings2, SquareDashed, X, Pause, Play } from "lucide-react";
+import { hierarchy, visibleTarget } from "../capture";
+import { FrozenView, useFrame } from "../capture/frame";
 import { markdown, mutate, pageFor, watchNotes } from "../records";
 import type { Note } from "../model";
 import { Editor, type Session } from "./Editor";
-import { displayBounds, Pin, Selection, type Mode, type View } from "../capture/Selection";
+import {
+  displayBounds,
+  Pin,
+  Selection,
+  type Mode,
+  type View,
+  type Pick,
+} from "../capture/Selection";
 import { Review } from "../records/Review";
 import { Options, type Preferences } from "../voice/Options";
 
@@ -26,8 +34,8 @@ const modes = [
 const prefsKey = "pinpoint.preferences";
 
 export function App({ close }: { close: () => void }) {
-  const [view, setView] = useState(measure);
-  const [mode, setMode] = useState<Mode>("Select");
+  const [live, setView] = useState(measure);
+  const [tool, setMode] = useState<Mode>("Select");
   const [notes, setNotes] = useState<Note[]>([]);
   const [panel, setPanel] = useState<"review" | "options" | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -40,12 +48,43 @@ export function App({ close }: { close: () => void }) {
     setToast(message);
     timer.current = window.setTimeout(() => setToast(""), 3200);
   }, []);
+  function pick(selection: Pick, at: View) {
+    const { url, width, height } = at;
+    setSession({ ...selection, url, viewport: { width, height } });
+  }
+  const { dock, frame, take, pending, resume } = useFrame(
+    tool === "Browse" && !panel && !session,
+    measure,
+    pick,
+    notify,
+  );
+  const view = frame?.view ?? live;
+  const mode = frame && tool === "Browse" ? "Select" : tool;
+  const trackElements =
+    !session &&
+    notes.some(
+      (n) =>
+        n.url === live.url &&
+        n.target.type === "element" &&
+        (panel === "review" || (n.status === "open" && (mode !== "Browse" || n.moment))),
+    );
+  function browse() {
+    resume();
+    setMode("Browse");
+    setPanel(null);
+    setToast("");
+  }
+  function finish() {
+    setSession(null);
+    if (frame?.moment.method === "quick") browse();
+  }
   useEffect(() => {
-    let frame = 0;
+    if (frame) return;
+    let raf = 0;
     function refresh() {
-      if (!frame)
-        frame = requestAnimationFrame(() => {
-          frame = 0;
+      if (!raf)
+        raf = requestAnimationFrame(() => {
+          raf = 0;
           setView(measure());
         });
     }
@@ -55,6 +94,30 @@ export function App({ close }: { close: () => void }) {
     window.addEventListener("resize", refresh, { signal });
     const navigation = (window as Window & { navigation?: EventTarget }).navigation;
     navigation?.addEventListener("currententrychange", refresh, { signal });
+    refresh();
+    const observer = new MutationObserver(refresh);
+    if (trackElements) {
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["hidden", "open", "class", "style", "aria-hidden", "aria-expanded"],
+      });
+      window.addEventListener("transitionend", refresh, { signal });
+      window.addEventListener("animationend", refresh, { signal });
+      window.addEventListener("toggle", refresh, { capture: true, signal });
+      window.addEventListener("focusin", refresh, { signal });
+      window.addEventListener("focusout", refresh, { signal });
+      window.addEventListener("pointerover", refresh, { signal });
+    }
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(raf);
+      events.abort();
+    };
+  }, [frame, trackElements]);
+  useEffect(() => {
     const unwatch = watchNotes((list) => {
       setNotes(list);
       setFailed("");
@@ -68,12 +131,11 @@ export function App({ close }: { close: () => void }) {
       .catch(() => notify("Could not load input settings."));
     return () => {
       unwatch();
-      cancelAnimationFrame(frame);
       clearTimeout(timer.current);
-      events.abort();
     };
   }, [notify]);
   function choose(next: Mode) {
+    if (next === "Browse") return browse();
     setPanel(null);
     setMode(next);
   }
@@ -83,11 +145,16 @@ export function App({ close }: { close: () => void }) {
   useHotkeys(
     [
       ...modes.map(([name, , hotkey]) => ({ hotkey, callback: () => choose(name) })),
-      { hotkey: "F", callback: review },
-      { hotkey: "Escape", callback: () => (panel ? setPanel(null) : close()) },
+      {
+        hotkey: "F",
+        callback: () => {
+          if (!frame) review();
+        },
+      },
+      { hotkey: "Escape", callback: () => (frame ? browse() : panel ? setPanel(null) : close()) },
     ],
     {
-      enabled: !session && panel !== "options",
+      enabled: !pending && !session && panel !== "options",
       capture: true,
       ignoreInputs: true,
       requireReset: true,
@@ -112,9 +179,9 @@ export function App({ close }: { close: () => void }) {
       location.assign(note.url);
       return;
     }
-    const el = locate(note.target);
-    const rect = displayBounds(note.target);
-    if (rect.y < view.y || rect.y > view.y + view.height - 120)
+    const el = !frame && !note.moment && visibleTarget(note.target);
+    const rect = !frame && displayBounds(note);
+    if (rect && (rect.y < view.y || rect.y > view.y + view.height - 120))
       window.scrollTo({ top: Math.max(0, rect.y - 100), behavior: "instant" });
     if (Math.abs(note.viewport.width - view.width) > 3)
       notify(`Recorded at ${note.viewport.width}px. Now ${view.width}px.`);
@@ -130,7 +197,7 @@ export function App({ close }: { close: () => void }) {
   }
   const note = session?.note;
   const selecting = !session && !panel && mode !== "Browse";
-  return (
+  const content = (
     <div
       className="surface"
       lang="en"
@@ -144,39 +211,50 @@ export function App({ close }: { close: () => void }) {
           mode={mode}
           view={view}
           hint={notify}
-          pick={(selection) =>
-            setSession({
-              ...selection,
-              url: pageFor(location.href),
-              viewport: { width: innerWidth, height: innerHeight },
-            })
-          }
+          frozen={frame?.targets}
+          pick={(selection) => pick(selection, view)}
         />
       )}
       {!session &&
-        mode !== "Browse" &&
+        !pending &&
         open
-          .filter((n) => n.url === view.url && Math.abs(n.viewport.width - view.width) <= 3)
-          .map((n) => <Pin key={n.id} view={view} note={n} edit={() => edit(n)} />)}
+          .filter(
+            (n) =>
+              n.url === view.url &&
+              (mode !== "Browse" || n.moment) &&
+              Math.abs(n.viewport.width - view.width) <= 3 &&
+              (!frame || n.moment?.capturedAt === frame.moment.capturedAt),
+          )
+          .map((n) => (
+            <Pin
+              key={n.id}
+              view={view}
+              frozen={!!frame}
+              passive={mode === "Browse"}
+              note={n}
+              edit={() => edit(n)}
+            />
+          ))}
       {session && (
         <Editor
           session={session}
           view={view}
           prefs={prefs}
-          cancel={() => setSession(null)}
+          frame={frame}
+          cancel={finish}
           save={async (draft) => {
             await mutate(
               note
                 ? { type: "edit", id: note.id, revision: note.revision, draft }
                 : { type: "add", draft },
             );
-            setSession(null);
+            finish();
             notify("Feedback saved.");
           }}
           remove={async () => {
             if (!note) return;
             await mutate({ type: "delete", id: note.id, revision: note.revision });
-            setSession(null);
+            finish();
             notify("Note deleted.");
           }}
         />
@@ -184,6 +262,7 @@ export function App({ close }: { close: () => void }) {
       {panel === "review" && (
         <Review
           notes={notes}
+          available={(n) => n.url === view.url && !!displayBounds(n)}
           page={view.url}
           edit={edit}
           close={() => setPanel(null)}
@@ -203,58 +282,103 @@ export function App({ close }: { close: () => void }) {
           }}
         />
       )}
-      <div className="dock fixed flex flex-col items-center gap-2">
+      <div ref={dock} className="dock fixed flex flex-col items-center gap-2">
         <div className="notice" role="status">
           {failed ||
             toast ||
-            (selecting
-              ? mode === "Area"
-                ? "Drag to highlight an area"
-                : "Click an element to annotate  ·  ↑ Parent  ↓ Child"
-              : "")}
+            (frame
+              ? "Frozen view · " +
+                (session
+                  ? "Full view is temporary"
+                  : mode === "Area"
+                    ? "Drag to mark an area"
+                    : "Click or use ← → and Enter · Esc to resume")
+              : selecting
+                ? mode === "Area"
+                  ? "Drag to highlight an area"
+                  : "Click an element to annotate  ·  ↑ Parent  ↓ Child"
+                : "")}
         </div>
-        <nav aria-label="Pinpoint feedback" className="toolbar" inert={!!session}>
-          {modes.map(([name, Icon, key]) => (
-            <button
-              key={name}
-              aria-label={name}
-              aria-pressed={mode === name}
-              title={`${name} · ${key}`}
-              onClick={() => choose(name)}
-            >
-              <Icon />
-              <span className="mode">{name}</span>
-            </button>
-          ))}
-          <span className="separator" />
-          <button
-            aria-label="Feedback options"
-            title="Settings and keyboard shortcuts"
-            onClick={() => setPanel("options")}
-          >
-            <Settings2 />
-          </button>
-          <button
-            aria-label="Review feedback"
-            title="Review feedback · F"
-            aria-expanded={panel === "review"}
-            onClick={review}
-          >
-            <List />
-            <span className="count">{open.length}</span>
-          </button>
-          <button
-            className="primary"
-            title="Copy open feedback as Markdown"
-            onClick={() => void copy()}
-          >
-            Copy AI
-          </button>
-          <button aria-label="Close feedback" title="Close feedback" onClick={close}>
-            <X />
-          </button>
-        </nav>
+        {mode === "Browse" && !panel && (
+          <div className="moment-tools">
+            <div className="row flex-wrap justify-center">
+              <span title="Hover or focus a page element and use this shortcut">
+                Quick capture <kbd>Alt+Shift+Q</kbd>
+              </span>
+              <button
+                aria-label="Freeze visible tab"
+                aria-keyshortcuts="Alt+Shift+Z"
+                title="Freeze the visible tab in memory"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => void take("freeze", e.nativeEvent)}
+              >
+                <Pause /> Freeze <kbd>Alt+Shift+Z</kbd>
+              </button>
+            </div>
+            <small>Both take a temporary screenshot of this tab.</small>
+          </div>
+        )}
+        {!(session && frame) && (
+          <nav aria-label="Pinpoint feedback" className="toolbar" inert={!!session || pending}>
+            {modes
+              .filter(([name]) => !frame || name !== "Browse")
+              .map(([name, Icon, key]) => (
+                <button
+                  key={name}
+                  aria-label={name}
+                  aria-pressed={mode === name}
+                  title={`${name} · ${key}`}
+                  onClick={() => choose(name)}
+                >
+                  <Icon />
+                  <span className="mode">{name}</span>
+                </button>
+              ))}
+            <span className="separator" />
+            {frame ? (
+              <button className="primary" onClick={browse}>
+                <Play /> Resume
+              </button>
+            ) : (
+              <>
+                <button
+                  aria-label="Feedback options"
+                  title="Settings and keyboard shortcuts"
+                  onClick={() => setPanel("options")}
+                >
+                  <Settings2 />
+                </button>
+                <button
+                  aria-label="Review feedback"
+                  title="Review feedback · F"
+                  aria-expanded={panel === "review"}
+                  onClick={review}
+                >
+                  <List />
+                  <span className="count">{open.length}</span>
+                </button>
+                <button
+                  className="primary"
+                  title="Copy open feedback as Markdown"
+                  onClick={() => void copy()}
+                >
+                  Copy AI
+                </button>
+                <button aria-label="Close feedback" title="Close feedback" onClick={close}>
+                  <X />
+                </button>
+              </>
+            )}
+          </nav>
+        )}
       </div>
     </div>
+  );
+  return frame ? (
+    <FrozenView frame={frame} resume={session ? finish : browse}>
+      {content}
+    </FrozenView>
+  ) : (
+    content
   );
 }

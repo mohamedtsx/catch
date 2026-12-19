@@ -2,11 +2,12 @@ import type { Rect, Target } from "../model";
 import { candidate, describeElement, hierarchy, pageHit, rendered, sampleArea } from "./index";
 
 export type FrozenTargets = {
+  trails: Target[][];
   at(x: number, y: number): Target[];
   area(rect: Rect): Target;
 };
 
-export function snapshot(): FrozenTargets {
+export function snapshot(priority?: Element): FrozenTargets {
   const { scrollX, scrollY, innerWidth, innerHeight } = window;
   const view = { scrollX, scrollY, innerWidth, innerHeight };
   const trails: Target[][] = [];
@@ -22,6 +23,10 @@ export function snapshot(): FrozenTargets {
     return target;
   }
 
+  // Capture the actual hover hit first, even on deeply scrolled pages where
+  // the walk may run out of time before it reaches the open menu.
+  const hovered = priority?.matches(":hover:not(body,html)") ? candidate(priority) : null;
+  const first = hovered && rendered(hovered) ? hierarchy(hovered).slice(0, 32).map(capture) : [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
   let probes = 0;
   for (let i = 0; i < 6000 && probes < 384 && saved.size < 512; i++) {
@@ -39,12 +44,13 @@ export function snapshot(): FrozenTargets {
     const hit = pageHit((left + right) / 2, (top + bottom) / 2);
     if (!hit || !el.contains(hit)) continue;
     const path = hierarchy(el);
-    if (path.length && path.length <= 32) trails.push(path.map(capture));
+    if (path.length && path.length <= 32) trails.push(el === hovered ? first : path.map(capture));
   }
 
   // Children precede containers. Neither lookup needs live elements or layout.
   saved.clear();
   trails.reverse();
+  if (first.length && !trails.includes(first)) trails.unshift(first);
   function at(x: number, y: number) {
     if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return [];
     return (
@@ -60,6 +66,9 @@ export function snapshot(): FrozenTargets {
     );
   }
   return {
+    // Start keyboard traversal on the hovered control without putting a
+    // hovered container in front of its children during pointer hit testing.
+    trails: first.length ? [first, ...trails.filter((t) => t !== first)] : trails,
     at,
     area: (rect) =>
       sampleArea(

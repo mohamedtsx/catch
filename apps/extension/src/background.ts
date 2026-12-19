@@ -1,8 +1,10 @@
 import { registerRecords } from "./records/worker";
 import { registerVoice } from "./voice/worker";
+import { registerFrames } from "./capture/worker";
 
 registerRecords();
 registerVoice();
+registerFrames();
 
 chrome.action.onClicked.addListener(async ({ id: tabId, url }) => {
   if (tabId === undefined) return;

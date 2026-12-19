@@ -3,7 +3,7 @@
   "minimum_chrome_version": "116",
   "name": "Pinpoint — Website Feedback for AI",
   "short_name": "Pinpoint",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Mark elements or areas, type or dictate feedback, then copy structured notes for your coding assistant. Saved locally.",
   "permissions": ["activeTab", "scripting", "storage"],
   "background": { "service_worker": "background.js" },

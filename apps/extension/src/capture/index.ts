@@ -133,9 +133,15 @@ function context(path: Element[]) {
 export function visibleTarget(target: Target): Element | null {
   const element = locate(target);
   if (!element || !rendered(element) || label(element) !== target.label) return null;
-  const { width, height } = element.getBoundingClientRect();
+  const { left, top, width, height } = element.getBoundingClientRect();
   if (!width || !height || (target.context && target.context !== context(hierarchy(element))))
     return null;
+  const x = left + width / 2,
+    y = top + height / 2;
+  if (x >= 0 && x < innerWidth && y >= 0 && y < innerHeight) {
+    const front = pageHit(x, y);
+    if (!front || !element.contains(front)) return null;
+  }
   return (target.excerpt ?? "") === excerpt(element) ? element : null;
 }
 

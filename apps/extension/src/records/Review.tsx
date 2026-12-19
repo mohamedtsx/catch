@@ -76,7 +76,8 @@ export function Review({ notes, page, available, close, edit, copy, notify }: Pr
                       title={n.url !== page ? "Open page, then activate Pinpoint" : "Edit feedback"}
                     >
                       <strong>
-                        {n.target.label} {n.url !== page && <ExternalLink />}
+                        {moment && n.target.excerpt ? n.target.excerpt : n.target.label}{" "}
+                        {n.url !== page && <ExternalLink />}
                       </strong>
                       <span>{n.comment}</span>
                       {n.url === page && !available(n) && (
@@ -126,7 +127,7 @@ export function Review({ notes, page, available, close, edit, copy, notify }: Pr
                       <img
                         className="block max-h-64 max-w-full object-contain"
                         src={moment.preview}
-                        alt={`Captured ${n.target.label} for note ${n.id}`}
+                        alt={`Captured ${n.target.excerpt || n.target.label} for note ${n.id}`}
                         loading="lazy"
                         draggable={false}
                       />

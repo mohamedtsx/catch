@@ -117,6 +117,7 @@ summary {
 .count {
   background: #35353a;
 }
+.moment-tools,
 .panel,
 .toolbar,
 .notice:not(:empty) {
@@ -155,6 +156,59 @@ summary {
 }
 .dock {
   inset: auto 0 18px;
+}
+.moment-tools {
+  @apply px-3 py-2 text-center;
+  font-size: 12px;
+}
+.moment-tools small {
+  display: block;
+  margin-top: 4px;
+}
+.moment-tools kbd {
+  color: #ffbad9;
+  margin-left: 3px;
+}
+.moment-tools button {
+  background: #303034;
+  padding-inline: 10px;
+}
+.frozen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  background: var(--ink);
+  overscroll-behavior: contain;
+}
+.frozen canvas {
+  display: block;
+  pointer-events: none;
+}
+.frozen .plane {
+  touch-action: none;
+}
+.reference {
+  @apply flex flex-col gap-2 my-2;
+  font-size: 12px;
+}
+.reference img {
+  @apply block w-full object-contain;
+  max-height: min(164px, 22vh);
+  background: #242327;
+  border-radius: 8px;
+}
+.reference input[type="text"] {
+  color: inherit;
+  font: inherit;
+  cursor: text;
+  padding: 8px;
+  border-radius: 6px;
+  background: #242327;
+  border: 1px solid var(--line);
 }
 .toolbar {
   padding: 7px;

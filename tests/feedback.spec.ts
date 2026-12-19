@@ -1,8 +1,16 @@
-import { chromium, expect, test } from "@playwright/test";
+import { chromium, expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { resolve } from "node:path";
 
 // Use Chromium's accessibility tree so the release can keep its ShadowRoot closed.
-test("annotate a site, revisit, resolve and export only open feedback", async ({}, info) => {
+async function extension(
+  run: (t: {
+    page: Page;
+    action: () => Promise<void>;
+    click: (name: string) => Promise<void>;
+    has: (name: string) => Promise<boolean>;
+  }) => Promise<void>,
+) {
   const context = await chromium.launchPersistentContext("", {
     channel: "chromium",
     headless: true,
@@ -15,7 +23,9 @@ test("annotate a site, revisit, resolve and export only open feedback", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   try {
     const browser = await context.browser()!.newBrowserCDPSession();
-    const { id } = await browser.send("Extensions.loadUnpacked", { path: resolve("dist") });
+    const { id } = await browser.send("Extensions.loadUnpacked", {
+      path: resolve(process.env.PINPOINT_BUILD ?? "dist"),
+    });
     // loadUnpacked resolves before a fresh profile has registered the action listener.
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
     await expect
@@ -39,8 +49,17 @@ test("annotate a site, revisit, resolve and export only open feedback", async ({
       } = await client.send("DOM.getBoxModel", { backendNodeId });
       await page.mouse.click((b[0]! + b[4]!) / 2, (b[1]! + b[5]!) / 2);
     }
+    await run({ page, action, click, has: async (name) => !!(await control(name)) });
+    expect(errors).toEqual([]);
+  } finally {
+    await page.screenshot({ path: test.info().outputPath("last.png") }).catch(() => {});
+    await context.close();
+  }
+}
+test("annotate a site, revisit, resolve and export only open feedback", async ({}, info) => {
+  await extension(async ({ page, action, click, has: control }) => {
     const host = page.locator("[data-pinpoint-root]");
-    await context.route("https://site.test/**", (route) =>
+    await page.route("https://site.test/**", (route) =>
       route.fulfill({
         contentType: "text/html",
         body: `<!doctype html><style>body{margin:80px;font:20px system-ui;color:#202028}
@@ -85,9 +104,145 @@ test("annotate a site, revisit, resolve and export only open feedback", async ({
     expect(text).not.toMatch(/Reduce heading size|PRIVATE/);
     await action();
     await expect(host).toHaveCount(0);
-    expect(errors).toEqual([]);
-  } finally {
-    await page.screenshot({ path: info.outputPath("last.png") }).catch(() => {});
-    await context.close();
-  }
+  });
+});
+
+test("preserve a disappearing menu through composition, resume and review", async ({}, info) => {
+  await extension(async ({ page, action, click, has }) => {
+    await page.route("https://site.test/**", (r) =>
+      r.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html>
+      <style>body{margin:64px;font:16px system-ui}nav,button{width:200px}button{height:50px;display:block;border:0}
+      nav:not(:hover) section, section:not(:hover) #logout{display:none}#logout{background:#1355a9;color:white}</style>
+      <nav><button>Account</button><section><button>Settings</button><button id="logout">Log out</button></section></nav>
+      <h2>Manage your account</h2>`,
+      }),
+    );
+    await page.goto("https://site.test/settings");
+    await action();
+    await click("Browse");
+    const hover = async () => {
+      await page.mouse.move(100, 80);
+      await page.mouse.move(100, 130);
+      await expect(page.locator("#logout")).toBeVisible();
+      await page.mouse.move(100, 175);
+      await expect(page.locator("#logout")).toBeVisible();
+    };
+    const blue = async () => {
+      const rgb = await sharp(await page.screenshot())
+        .extract({ left: 78, top: 177, width: 1, height: 1 })
+        .removeAlpha()
+        .raw()
+        .toBuffer();
+      // The pink selection wash can tint the original blue by a few levels.
+      expect(Math.max(...[19, 85, 169].map((v, i) => Math.abs(rgb[i]! - v)))).toBeLessThan(12);
+    };
+    await hover();
+    await page.keyboard.press("Alt+Shift+q");
+    await expect.poll(() => has("Comment")).toBe(true);
+    await expect(page.locator("#logout")).toBeHidden();
+    await blue();
+    await page.keyboard.type("Increase the padding");
+    await click("Steps to reproduce");
+    await page.keyboard.type("Open Account");
+    await click("Keep this crop locally · excluded from exports");
+    await page.screenshot({ path: info.outputPath("quick.png") });
+    await click("Save feedback");
+    await expect.poll(() => has("Freeze visible tab")).toBe(true);
+    await hover();
+    await page.keyboard.press("Alt+Shift+z");
+    await expect.poll(() => has("Resume")).toBe(true);
+    await page.locator("section").evaluate((el) => el.remove());
+    await blue();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => has("Captured view of Log out")).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => has("Resume")).toBe(true);
+    await page.mouse.click(100, 175);
+    await expect.poll(() => has("Comment")).toBe(true);
+    await page.keyboard.type("Adjust button color");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => has("Edit note 2")).toBe(true);
+    await click("Area");
+    await page.mouse.move(65, 118);
+    await page.mouse.down();
+    await page.mouse.move(260, 215);
+    await page.mouse.up();
+    await expect.poll(() => has("Comment")).toBe(true);
+    await page.keyboard.type("Align both items");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => has("Edit note 3")).toBe(true);
+    await click("Resume");
+    await page.reload();
+    await action();
+    await click("Review feedback");
+    await expect.poll(() => has("Resolve note 3")).toBe(true);
+    expect(await has("Edit note 1")).toBe(false);
+    expect(await has("Edit note 2")).toBe(false);
+    expect(await has("Edit note 3")).toBe(false);
+    expect(await has("Target hidden or unavailable.")).toBe(true);
+    expect(await has("Captured area only. No live target.")).toBe(true);
+    await click("Preview");
+    await expect.poll(() => has("Captured Log out for note 1")).toBe(true);
+    await page.screenshot({ path: info.outputPath("preview.png") });
+    const downloading = page.waitForEvent("download");
+    await click("JSON");
+    const report = Buffer.concat(
+      await (await (await downloading).createReadStream()).toArray(),
+    ).toString();
+    expect(report).not.toContain("data:image");
+    expect(JSON.parse(report)).toMatchObject([
+      { target: { excerpt: "Log out" }, moment: { method: "quick", steps: "Open Account" } },
+      { target: { excerpt: "Log out" }, moment: { method: "freeze" } },
+      { target: { type: "area" }, moment: { method: "freeze" } },
+    ]);
+    await click("Increase the padding");
+    await click("Keep this crop locally · excluded from exports");
+    await click("Save feedback");
+    await expect.poll(() => has("Comment")).toBe(false);
+    await click("Review feedback");
+    await expect.poll(() => has("Resolve note 1")).toBe(true);
+    expect(await has("Preview")).toBe(false);
+    await click("Close review");
+    await page.locator("section").evaluate((el) => (el.style.display = "block"));
+    await page.locator("#logout").evaluate((el) => (el.style.display = "block"));
+    await expect.poll(() => has("Edit note 1")).toBe(true);
+    await page.locator("#logout").evaluate((el) => (el.textContent = "Delete account"));
+    await expect.poll(() => has("Edit note 1")).toBe(false);
+  });
+});
+
+test("quick capture preserves focus-dependent content and restores keyboard focus", async () => {
+  await extension(async ({ page, action, click, has }) => {
+    await page.setViewportSize({ width: 390, height: 760 });
+    await page.route("https://site.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `
+      <label>Destination <input></label>
+      <script>
+        const field=document.querySelector('input');
+        field.onfocus=()=>field.insertAdjacentHTML("afterend","<p>Paris</p>");
+        field.onblur=()=>document.querySelector("p")?.remove();
+      </script>`,
+      }),
+    );
+    await page.goto("https://site.test/");
+    await action();
+    await click("Browse");
+    const field = page.getByLabel("Destination");
+    await field.focus();
+    await page.keyboard.type("private");
+    await expect(field).toHaveValue("private");
+    await page.keyboard.press("Alt+Shift+q");
+    await expect.poll(() => has("Comment")).toBe(true);
+    await expect(page.locator("p")).toHaveCount(0);
+    await page.screenshot({ path: test.info().outputPath("focus.png") });
+    await page.keyboard.press("Escape");
+    await expect.poll(() => has("Freeze visible tab")).toBe(true);
+    await expect(field).toBeFocused();
+    await expect(page.locator("p")).toHaveText("Paris");
+  });
 });

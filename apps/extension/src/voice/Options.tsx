@@ -49,10 +49,18 @@ export function Options({ prefs, change, close }: Props) {
           Open dictation for new notes
         </label>
       )}
+      <h3>Capture in Browse</h3>
+      <p>
+        Quick capture uses the hovered or focused element. Freeze lets you add several notes. Both
+        take a temporary picture of the visible tab, including sensitive content. Only a crop you
+        choose to keep is saved.
+      </p>
       <details>
         <summary>Keyboard shortcuts</summary>
         {[
           ["Select / Area / Browse", "V / A / B"],
+          ["Quick capture", "Alt + Shift + Q"],
+          ["Freeze visible tab", "Alt + Shift + Z"],
           ["Review notes", "F"],
           ["Parent / child", "↑ / ↓"],
           ["Change target in editor", "Alt + ↑ / ↓"],

@@ -95,9 +95,13 @@ it("rejects live pins for a hidden ancestor, removal or a same-tag replacement",
   document.body.innerHTML = "<main><button>Save</button></main>";
   const main = document.querySelector("main")!;
   const button = main.firstElementChild!;
+  const stack = vi.fn(() => [main.firstElementChild, main]);
+  Object.assign(document, { elementsFromPoint: stack });
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 10, 40, 20));
   const target = describeElement(button);
   expect(visibleTarget(target)).toBe(button);
+  stack.mockReturnValueOnce([main]);
+  expect(visibleTarget(target)).toBeNull();
   main.style.opacity = "0";
   expect(visibleTarget(target)).toBeNull();
   main.style.opacity = "1";
