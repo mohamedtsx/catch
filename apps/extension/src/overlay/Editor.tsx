@@ -5,6 +5,7 @@ import { ArrowUp, Mic, Square, Trash2, X } from "lucide-react";
 import { bounds, describeElement, visibleTarget } from "../capture";
 import { crop, type Frame } from "../capture/frame";
 import type { Draft, Note, Target } from "../model";
+import { stepsLimit } from "../records";
 import { targetLabel, targetSummary } from "../target-label";
 import { startVoice } from "../voice";
 import { Outline, type Pick, type View } from "../capture/Selection";
@@ -173,7 +174,7 @@ export function Editor({
       aria-label="Steps to reproduce"
       placeholder="Steps to reproduce"
       value={steps}
-      maxLength={500}
+      maxLength={stepsLimit}
       onChange={(e) => setSteps(e.target.value)}
     />
   );

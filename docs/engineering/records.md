@@ -11,8 +11,9 @@ comment, 4,096 per target string, 16 anchors, 16,384 per canonical URL. Preserve
 the draft on error. On quota errors retry without a preview or export the text
 and delete unneeded notes.
 
-Older notes omit `moment`. Quick and freeze captures store an ISO timestamp,
-optional steps (500 UTF-16 units) and an optional local crop. The worker and
+Live notes and captured notes share a 1,000 UTF-16 unit limit for steps to
+reproduce. Quick and freeze captures store these optional steps in `moment`
+with an ISO timestamp and an optional local crop. The worker and
 reader check the JPEG data URL length (160,000 characters including prefix),
 canonical base64 and JPEG markers. The overlay crops the frame; the browser decodes
 the image. Review uses `available(note)` on the current page and a native

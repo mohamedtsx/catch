@@ -101,6 +101,24 @@ it("rejects invalid drafts and recovers from quota errors without losing text", 
   expect(draft.comment).toBe("  Fix this  ");
 });
 
+it.each(["live", "quick", "freeze"] as const)(
+  "limits %s steps to 1,000 characters",
+  async (method) => {
+    const save = (steps: string) => {
+      const details =
+        method === "live"
+          ? { steps }
+          : { moment: { method, capturedAt: "2026-12-19T12:00:00.000Z", steps } };
+      return mutate({ type: "add", draft: { ...draft, ...details } });
+    };
+    const steps = "x".repeat(1_000);
+    await save(steps);
+    await expect(save(steps + "x")).rejects.toThrow("Keep steps to 1,000 characters or fewer.");
+    expect(data.notes).toHaveLength(1);
+    expect(markdown(data.notes)).toContain(steps);
+  },
+);
+
 it("bounds moment data, keeps previews local and removes them on edit", async () => {
   const image = await sharp({ create: { width: 1, height: 1, channels: 3, background: "red" } })
     .jpeg()
@@ -115,7 +133,7 @@ it("bounds moment data, keeps previews local and removes them on edit", async ()
     mutate({ type: "add", draft: { ...draft, moment: value } });
   for (const invalid of [
     { capturedAt: "yesterday" },
-    { steps: "😀".repeat(251) },
+    { steps: "😀".repeat(501) },
     { preview: url },
     { preview: "data:image/jpeg;base64,YWJj" },
     { preview: preview.replace("/9j/", "/9j/" + "AAAA".repeat(40_000)) },

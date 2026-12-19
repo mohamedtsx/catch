@@ -29,6 +29,8 @@ const status = v.picklist(["open", "resolved"]);
 const coordinate = v.pipe(v.number(), v.finite());
 const dimension = v.pipe(coordinate, v.minValue(0));
 const metadata = v.pipe(v.string(), v.maxLength(4096));
+export const stepsLimit = 1_000;
+const steps = v.exactOptional(v.pipe(v.string(), v.maxLength(stepsLimit)));
 export const capturedNameLimit = 4096;
 const capturedName = v.pipe(v.string(), v.nonEmpty(), v.maxLength(capturedNameLimit));
 const timestamp = v.pipe(v.string(), v.isoTimestamp());
@@ -55,12 +57,12 @@ export const draft = v.strictObject({
   url: v.pipe(v.string(), v.url(), v.transform(pageFor), v.maxLength(16_384)),
   comment: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(10_000)),
   viewport: v.strictObject({ width: positive, height: positive }),
-  steps: v.exactOptional(v.pipe(v.string(), v.maxLength(500))),
+  steps,
   moment: v.exactOptional(
     v.strictObject({
       method: v.picklist(["quick", "freeze"]),
       capturedAt: timestamp,
-      steps: v.exactOptional(v.pipe(v.string(), v.maxLength(500))),
+      steps,
       preview: v.exactOptional(v.pipe(v.string(), v.check(isPreview))),
     }),
   ),

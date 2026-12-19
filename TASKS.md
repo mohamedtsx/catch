@@ -19,5 +19,6 @@
 | TASK-015 | lead / feat/feedback-targets | Human-readable titles, captured surface context, draft-safe retargeting and exports | done locally · [verification](docs/engineering/feedback-targets.md#verification) |
 | TASK-016 | lead / fix/compact-capture-toolbar | One-line Browse shortcuts and smaller Freeze icon | done · [Chromium checks](docs/engineering/frames.md#verification) |
 | TASK-017 | lead / fix/compact-note-editor | Inline target tag, target menu and full-width reproduction steps | done · [verification](docs/engineering/feedback-targets.md#verification) |
+| TASK-018 | lead / fix/steps-limit | Allow 1,000 characters for reproduction steps across all note types | done · [records](docs/engineering/records.md) |
 
-See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-018.
+See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-019.
