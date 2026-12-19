@@ -1,4 +1,5 @@
 import { build } from "vite";
+import tailwindcss from "@tailwindcss/vite";
 import { cp, mkdir, rm, readFile } from "node:fs/promises";
 import sharp from "sharp";
 
@@ -24,6 +25,7 @@ for (const [name, path] of Object.entries({
 })) {
   await build({
     configFile: false,
+    plugins: name === "content" ? [tailwindcss()] : [],
     publicDir: false,
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
     build: {

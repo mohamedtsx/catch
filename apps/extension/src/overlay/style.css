@@ -1,0 +1,391 @@
+@import "tailwindcss/utilities.css" source(none);
+@source "./*.tsx";
+
+.shell {
+  all: initial;
+  color-scheme: dark;
+  --ink: #111114;
+  --line: #39383e;
+  --pink: #cf0065;
+  --mark: #ff308b;
+  --subtle: #c6c3cc;
+  font:
+    13px/1.45 system-ui,
+    sans-serif;
+  color: #fff;
+  pointer-events: none;
+}
+* {
+  box-sizing: border-box;
+}
+button,
+textarea,
+select,
+dialog {
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+button,
+.row,
+.toolbar {
+  @apply flex items-center;
+  gap: 6px;
+}
+button {
+  @apply justify-center cursor-pointer shrink-0 rounded-full;
+  min-height: 30px;
+  min-width: 30px;
+  padding: 5px;
+  font-weight: 600;
+}
+button:hover:not(:disabled),
+button[aria-pressed="true"],
+button[aria-expanded="true"] {
+  background: #303034;
+}
+button:disabled {
+  @apply cursor-default;
+  opacity: 0.48;
+}
+:focus-visible {
+  outline: 2px solid #ff94c7;
+  outline-offset: 1px;
+}
+svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+small,
+p,
+summary,
+.shortcut {
+  color: var(--subtle);
+  font-size: 12px;
+}
+p {
+  margin: 8px 0;
+}
+h2,
+h3 {
+  margin: 0;
+}
+h2 {
+  font-size: 16px;
+  letter-spacing: -0.45px;
+}
+h3 {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  margin: 10px 2px 6px;
+  color: var(--subtle);
+}
+summary,
+select,
+input,
+label {
+  cursor: pointer;
+}
+summary {
+  padding: 6px 0;
+}
+.primary {
+  background: var(--pink);
+  padding: 9px 16px;
+  font-weight: 700;
+}
+.primary:hover:not(:disabled) {
+  background: #b90057;
+}
+.number,
+.pin,
+.count {
+  @apply inline-flex items-center justify-center rounded-full shrink-0;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  font: 700 11px system-ui;
+  background: var(--pink);
+}
+.count {
+  background: #35353a;
+}
+.panel,
+.toolbar,
+.notice:not(:empty) {
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow:
+    0 14px 42px #0005,
+    0 3px 10px #0003;
+  pointer-events: auto;
+}
+.plane,
+.outline,
+.pin,
+.dock,
+.panel {
+  position: fixed;
+}
+.plane {
+  @apply inset-0 pointer-events-auto cursor-pointer select-none;
+}
+.plane.draw {
+  cursor: crosshair;
+  touch-action: none;
+}
+.outline {
+  border: 1.5px solid var(--mark);
+  background: #ff12790b;
+}
+.pin {
+  @apply pointer-events-auto;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 7px #0006;
+  border: 2px solid white;
+  min-width: 25px;
+  min-height: 25px;
+}
+.dock {
+  @apply flex flex-col items-center;
+  inset: auto 0 18px;
+  gap: 8px;
+}
+.toolbar {
+  padding: 7px;
+  border-radius: 99px;
+  gap: 3px;
+}
+.toolbar button {
+  min-height: 38px;
+  min-width: 36px;
+  padding: 8px 11px;
+}
+.toolbar .primary {
+  padding: 8px 16px;
+}
+.separator {
+  height: 20px;
+  width: 1px;
+  background: var(--line);
+  margin: 0 4px;
+}
+.notice:not(:empty) {
+  pointer-events: none;
+  font-size: 12px;
+  padding: 5px 12px;
+  text-align: center;
+}
+.panel {
+  width: min(368px, 100vw - 20px);
+  max-height: calc(100dvh - 102px);
+  overflow: auto;
+}
+.editor {
+  padding: 10px 14px;
+}
+.editor .row {
+  gap: 2px;
+}
+.editor .number {
+  margin-right: 6px;
+}
+.target,
+.truncate {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 12px;
+}
+select.target {
+  appearance: none;
+  text-overflow: ellipsis;
+}
+textarea {
+  @apply block w-full;
+  resize: vertical;
+  padding: 9px 2px;
+  font-size: 14px;
+  max-height: 35vh;
+}
+textarea:focus {
+  outline: 0;
+}
+textarea:focus-visible {
+  box-shadow: inset 0 -1px var(--mark);
+}
+.foot,
+footer,
+.settings details {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.round {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+.push {
+  flex: 1;
+}
+.danger,
+[role="alert"] {
+  color: #ff929b;
+}
+.link {
+  display: inline;
+  color: white;
+  text-decoration: underline;
+}
+.settings {
+  margin: auto;
+  padding: 20px;
+  max-height: calc(100dvh - 24px);
+}
+.settings::backdrop {
+  background: #05050788;
+  backdrop-filter: blur(2px);
+}
+header,
+.shortcut {
+  justify-content: space-between;
+}
+.settings h3 {
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 11px;
+}
+.settings details {
+  margin: 14px 0;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+}
+.settings summary {
+  font-weight: 700;
+  color: white;
+}
+.shortcut {
+  padding: 5px 0;
+}
+.choices button {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #222226;
+}
+.choices button[aria-pressed="true"] {
+  border-color: var(--mark);
+  background: #32212c;
+}
+input {
+  accent-color: var(--pink);
+  vertical-align: middle;
+}
+.drawer {
+  @apply flex flex-col;
+  right: 14px;
+  top: 14px;
+  max-height: min(75dvh, 100dvh - 110px);
+}
+.drawer header {
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.list,
+footer {
+  padding: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+footer {
+  flex-shrink: 0;
+  max-height: 50%;
+}
+.list article {
+  background: #202024;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px;
+  margin-bottom: 8px;
+}
+article .row {
+  align-items: flex-start;
+  gap: 9px;
+}
+.note {
+  @apply flex-col items-start text-left;
+  flex: 1;
+  padding: 0;
+  border-radius: 0;
+  font-weight: 400;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.note:hover:not(:disabled) {
+  background: transparent;
+  color: #ffb7da;
+}
+.note span {
+  white-space: pre-wrap;
+}
+article details {
+  margin: 3px 0 0 30px;
+}
+code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+.resolved .note {
+  color: var(--subtle);
+}
+.resolved .number {
+  background: #55555e;
+}
+.secondary {
+  border: 1px solid #63616b;
+  font-size: 11px;
+  padding: 5px 9px;
+}
+.wide {
+  width: 100%;
+}
+.exports {
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.exports button {
+  font-size: 12px;
+  font-weight: 400;
+}
+@media (max-width: 580px) {
+  .toolbar .mode,
+  .separator,
+  .editor small {
+    display: none;
+  }
+  .toolbar button,
+  .toolbar .primary {
+    padding: 6px;
+    min-width: 30px;
+    font-size: 12px;
+  }
+  .toolbar {
+    padding: 4px;
+    gap: 1px;
+  }
+  .dock {
+    bottom: 8px;
+  }
+  .drawer {
+    top: 10px;
+    right: 10px;
+  }
+}
