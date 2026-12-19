@@ -196,6 +196,9 @@ export function Editor({ session, view, frame, prefs, cancel, save, remove }: Pr
         )}
         {moment && (
           <div className="reference">
+            {!note && moment.method === "freeze" && target.type === "element" && (
+              <small>Saving confirms the outlined target: {target.label}</small>
+            )}
             {preview && (
               <>
                 <img

@@ -17,7 +17,8 @@
   Chrome change events cover this single overlay. A different rendering runtime
   would need new compatibility checks. Keep Gamila's React runtime.
 - P7–9 supersede the original screenshot deferral for explicit commands in
-  Browse. Use Chrome's visible-tab capture with the existing `activeTab` grant.
+  Browse, extended to Select and Area in TASK-014. Use Chrome's visible-tab
+  capture with the existing `activeTab` grant.
   Reconstructing the page with a DOM-to-image library introduces differences
   for embedded resources, canvas and current styles. A screenshot plus a
   bounded hit map preserves visual evidence after the page changes.

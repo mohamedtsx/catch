@@ -3,6 +3,11 @@
 Source: [Simple Website Feedback for AI 0.2.15](https://chromewebstore.google.com/detail/simple-website-feedback-f/cgeajecccmagkoodakhlibgnghpdcjeo).
 Reimplement observed workflows with independent branding and assets.
 
+- **P0 Determinism and correctness come first.** The same page state, viewport
+  and user actions must produce the same target, bounds and metadata regardless
+  of machine speed. Never infer identity from an old position or silently use a
+  partial map. Separate browser observations from user choices. If a target
+  cannot be verified, require an explicit choice or report it unavailable.
 - **P1 Activate.** A toolbar click toggles one isolated overlay in the active tab.
   Support HTTP(S) and allowed local files; indicate restricted pages. Select (V),
   Area (A), Browse (B), Review (F), settings, Copy AI and close. Escape dismisses.
@@ -26,8 +31,9 @@ Reimplement observed workflows with independent branding and assets.
 - **P6 Release.** No persistent site permissions or telemetry, no remote code.
   Test built extension in Chromium, including multiple pages, keyboard, export
   and failure paths. Record manual gates, privacy and packaging instructions.
-- **P7 Preserve transient state.** In Browse, explicitly capture the hovered
-  or focused target (Alt+Shift+Q) or freeze the visible tab (Alt+Shift+Z).
+- **P7 Preserve transient state.** In Select, Area or Browse, explicitly capture
+  the pointed or focused target (Alt+Shift+Q) or freeze the tab (Alt+Shift+Z).
+  Start Freeze in Select. Keep shortcuts off during editing and in panels.
   Preserve the moment before moving focus. A quick note returns to Browse;
   a frozen view accepts multiple element and area notes until Resume or Esc.
   Keep ordinary Select and Area screenshot-free.

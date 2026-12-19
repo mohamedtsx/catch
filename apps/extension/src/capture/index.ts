@@ -45,7 +45,7 @@ function match(selector?: string): Element | null {
   }
 }
 
-function selectorFor(element: Element, maxNumberOfPathChecks = Infinity) {
+function selectorFor(element: Element, maxNumberOfPathChecks = 64) {
   if (!document.contains(element)) return;
   const id = safeId(element);
   if (id && match(id) === element) return id;
@@ -54,7 +54,8 @@ function selectorFor(element: Element, maxNumberOfPathChecks = Infinity) {
     const selector = finder(element, {
       attr: () => false,
       seedMinLength: 1,
-      timeoutMs: 10,
+      timeoutMs: Infinity,
+      optimizedMinLength: Infinity,
       maxNumberOfPathChecks,
     });
     if (match(selector) === element) return selector;
@@ -145,7 +146,7 @@ export function visibleTarget(target: Target): Element | null {
   return (target.excerpt ?? "") === excerpt(element) ? element : null;
 }
 
-export function describeElement(element: Element, maxNumberOfPathChecks = Infinity): Target {
+export function describeElement(element: Element, maxNumberOfPathChecks?: number): Target {
   const target: Target = { type: "element", label: "Element", rect: bounds(element) };
   const path = hierarchy(element);
   if (!path.length) return target;

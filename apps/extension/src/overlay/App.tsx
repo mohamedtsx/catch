@@ -35,7 +35,7 @@ const prefsKey = "pinpoint.preferences";
 
 export function App({ close }: { close: () => void }) {
   const [live, setView] = useState(measure);
-  const [tool, setMode] = useState<Mode>("Select");
+  const [mode, setMode] = useState<Mode>("Select");
   const [notes, setNotes] = useState<Note[]>([]);
   const [panel, setPanel] = useState<"review" | "options" | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -52,14 +52,14 @@ export function App({ close }: { close: () => void }) {
     const { url, width, height } = at;
     setSession({ ...selection, url, viewport: { width, height } });
   }
-  const { dock, frame, take, pending, resume } = useFrame(
-    tool === "Browse" && !panel && !session,
+  const { surface, frame, take, pending, resume } = useFrame(
+    !panel && !session,
     measure,
     pick,
+    () => setMode("Select"),
     notify,
   );
   const view = frame?.view ?? live;
-  const mode = frame && tool === "Browse" ? "Select" : tool;
   const trackElements =
     !session &&
     notes.some(
@@ -199,6 +199,7 @@ export function App({ close }: { close: () => void }) {
   const selecting = !session && !panel && mode !== "Browse";
   const content = (
     <div
+      ref={surface}
       className="surface"
       lang="en"
       dir="ltr"
@@ -212,7 +213,9 @@ export function App({ close }: { close: () => void }) {
           view={view}
           hint={notify}
           frozen={frame?.targets}
-          pick={(selection) => pick(selection, view)}
+          pick={(selection) => {
+            if (!pending) pick(selection, view);
+          }}
         />
       )}
       {!session &&
@@ -282,7 +285,7 @@ export function App({ close }: { close: () => void }) {
           }}
         />
       )}
-      <div ref={dock} className="dock fixed flex flex-col items-center gap-2">
+      <div className="dock fixed flex flex-col items-center gap-2">
         <div className="notice" role="status">
           {failed ||
             toast ||
@@ -292,14 +295,16 @@ export function App({ close }: { close: () => void }) {
                   ? "Full view is temporary"
                   : mode === "Area"
                     ? "Drag to mark an area"
-                    : "Click or use ← → and Enter · Esc to resume")
+                    : frame.targets?.trails.length
+                      ? "Choose the outlined target · ← → and Enter · Esc to resume"
+                      : "No reliable element map · Press A to mark an area")
               : selecting
                 ? mode === "Area"
                   ? "Drag to highlight an area"
                   : "Click an element to annotate  ·  ↑ Parent  ↓ Child"
                 : "")}
         </div>
-        {mode === "Browse" && !panel && (
+        {mode === "Browse" && !panel && !session && (
           <div className="moment-tools">
             <div className="row flex-wrap justify-center">
               <span title="Hover or focus a page element and use this shortcut">

@@ -12,8 +12,9 @@ and fragments. Common editable fields are excluded from excerpts. Paths, class
 names and surrounding text can still contain personal information. Pages can
 observe keyboard events. Avoid secrets and untrusted pages.
 
-**Screenshots.** Only Quick capture and Freeze in Browse request a picture of
-the visible tab. Ordinary Select and Area outside Freeze do not. The image can
+**Screenshots.** Only explicit Quick capture and Freeze commands request a
+picture of the visible tab. Their shortcuts work in Select, Area and Browse.
+Ordinary selection and drawing take no screenshots. The image can
 include private messages, entered values, account details and embedded content
 even when that information is excluded from text excerpts. There is no automatic
 redaction. Close sensitive content before capture. Freeze also collects temporary

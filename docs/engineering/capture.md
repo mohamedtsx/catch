@@ -9,7 +9,8 @@ The caller owns events, viewport size and page matching.
 `describeElement` and `describeArea` use `@medv/finder@4.0.2` (MIT) for short,
 unique selectors and positional fallback. This avoids maintaining a selector
 generator. Disable attribute selectors to keep field values out of reports;
-start with one level and give each search a 10 ms budget before fallback.
+start with one level and check at most 64 paths before fallback. Disable
+time-based fallback and recursive path shortening so load cannot change the selector.
 Check the result against the hit. `locate` rejects malformed, ambiguous,
 overlay and wrong-tag matches. No frame or shadow-internal traversal.
 
@@ -38,26 +39,37 @@ reproduced the failure. After the fix, activating Catch before or after opening
 the Drawer allowed typing, saving, reopening and canceling without changing
 the field or closing the sheet. The authenticated portal was not exercised.
 
-## P7–8 frozen targets · TASK-008
+## P0, P7–8 frozen targets · TASK-014
 
 Call `snapshot()` before moving focus. `at(x, y)` takes viewport coordinates;
-`area(rect)` samples the captured trails using the original scroll offset.
+`area(rect)` uses up to five distinct selectors from actual browser hits inside
+the drawn rectangle, in scan order, using the original scroll offset.
 Only plain target data is needed after capture. Release the snapshot on resume.
 
-The walk checks up to 6,000 elements and 384 visible centers, stopping after
-roughly 40 ms once eight probes have run. A single browser call can take longer.
-Skip trails deeper than 32. Finder searches start only in the first 10 ms for
-up to 32 targets, then verified IDs still work. Centers and rectangular bounds
-approximate partial overlap and clipping. Large or deeply scrolled pages may
-have incomplete coverage; area notes work even without selectors.
+Collect visible box edges in CSS pixels. Split into horizontal bands and split
+each band at the edges of the boxes crossing it. Ask Chromium for the front
+element at each region's center while Catch is hidden. A partially covered
+button can therefore have multiple exposed regions. Keep the first 32 nodes
+of each path, including the hit. The first 32 distinct nodes get six Finder
+checks each; later nodes use verified IDs only. No clock controls eligibility.
 
-Before the walk, prioritize the hovered element for capture and keyboard
-traversal. Pointer hits still prefer its children. Use `visibleTarget` for live
+The pointed target gets priority for selector generation and keyboard traversal.
+Above 4,096 visible boxes or 32,768 regions, discard the entire map and offer
+Area. Scanning is synchronous, so dense pages can take longer. The sampled
+point identifies a real target; it cannot prove ownership of every pixel of
+a curved, transformed or animated shape. A pointer chooses a highlighted
+candidate. Saving confirms that outline. Never consult a changed page to
+replace a missing candidate.
+
+Use `visibleTarget` for live
 pins and suppress the pin on `null`. It checks visibility, size, center hit
 inside the viewport, label, context and excerpt after `locate`. Changed text can
 suppress a valid pin; replacements identical in all saved fields are
 indistinguishable across reloads.
 
-2026-12-19: six capture tests, focused lint and typecheck passed. Standalone
-Chromium 156 with synthetic content verified nested controls through the overlay,
-scroll, removal, stable area anchors, opacity and same-tag text changes.
+2026-12-19: the original build failed to select the last of 600 visible cells
+after 6,500 preceding elements. The rebuilt extension selected both ends of
+the grid, a 40-level nested button and both overlapping buttons after removing
+the page content. A synthetic Chromium comparison checked tag and left edge
+at 900 points each on six layouts (grids, scroll offsets, a table and cards).
+All 5,400 matched. These are sample checks, not a guarantee for arbitrary CSS.

@@ -13,6 +13,7 @@ import {
 afterEach(() => {
   document.body.replaceChildren();
   Reflect.deleteProperty(document, "elementsFromPoint");
+  Reflect.deleteProperty(document, "elementFromPoint");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -74,13 +75,12 @@ it("freezes the exposed control, trail and area anchors before removal and scrol
     <button>Covered</button><div style="opacity:0">private</div><textarea>private</textarea>
     <div data-pinpoint-root>private</div></main>`;
   const span = document.querySelector("span")!;
-  const overlay = document.querySelector("[data-pinpoint-root]")!;
   vi.stubGlobal("scrollY", 200);
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(8, 20, 60, 40));
-  Object.assign(document, { elementsFromPoint: () => [overlay, span, span.parentElement] });
+  Object.assign(document, { elementFromPoint: () => span });
   const frozen = snapshot();
   document.body.replaceChildren();
-  Reflect.deleteProperty(document, "elementsFromPoint");
+  Reflect.deleteProperty(document, "elementFromPoint");
   vi.stubGlobal("scrollY", 0);
   const trail = frozen.at(10, 25);
   const rect = { x: 8, y: 220, width: 60, height: 40 };
@@ -89,6 +89,37 @@ it("freezes the exposed control, trail and area anchors before removal and scrol
   expect(JSON.stringify(trail)).not.toContain("private");
   expect(frozen.at(10, 225)).toEqual([]);
   expect(frozen.area(rect)).toMatchObject({ rect, anchors: ["#save"] });
+});
+
+it("keeps frozen hits, selectors and anchors identical regardless of clock speed", () => {
+  document.body.innerHTML = "<button>Behind</button><button>Front</button>";
+  const [back, front] = document.querySelectorAll("button");
+  vi.spyOn(back!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 20));
+  vi.spyOn(front!, "getBoundingClientRect").mockReturnValue(new DOMRect(30, 0, 40, 20));
+  Object.assign(document, { elementFromPoint: (x: number) => (x >= 30 && x < 70 ? front : back) });
+  const inspect = () => {
+    const map = snapshot();
+    return {
+      hits: [29, 30, 69, 70].map((x) => map.at(x, 10)[0]?.excerpt),
+      trails: map.trails,
+      area: map.area({ x: 30, y: 0, width: 40, height: 20 }),
+    };
+  };
+  const original = inspect();
+  expect(original.hits).toEqual(["Behind", "Front", "Front", "Behind"]);
+  expect(original.area.anchors).toHaveLength(1);
+  let clock = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => (clock += 1000));
+  expect(inspect()).toEqual(original);
+});
+
+it("discards the element map if visible boxes exceed the supported limit", () => {
+  document.body.innerHTML = "<i></i>".repeat(4097);
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 5, 5));
+  const map = snapshot();
+  expect(map.trails).toEqual([]);
+  expect(map.at(1, 1)).toEqual([]);
+  expect(map.area({ x: 0, y: 0, width: 5, height: 5 }).anchors).toBeUndefined();
 });
 
 it("rejects live pins for a hidden ancestor, removal or a same-tag replacement", () => {

@@ -49,19 +49,23 @@ pnpm build
 
 ### Comment on a dropdown, tooltip or other temporary state
 
-Press **B** to browse, open the menu, and keep the pointer over the item.
-Choose one of these commands while the item is still visible:
+Both shortcuts work in **Select**, **Area** and **Browse** while Catch is active
+and its editor and panels are closed. If you need to click or hover on the
+website to open a menu, press **B** first. Keep the pointer over the item.
 
 - **Alt+Shift+Q** captures the hovered or keyboard-focused element and opens
   the editor. Save or cancel to return to Browse.
-- **Alt+Shift+Z** freezes the visible tab. Select an element or press **A**
+- **Alt+Shift+Z** freezes the visible tab in Select. Click an element or press **A**
   and draw an area. In frozen Select, **← / →** cycles through elements and
   **Enter** opens a note. Save several notes on the same picture. **Esc** cancels
   the current draft; **Resume** or **Esc** outside the editor returns to Browse.
   The Freeze button in Browse also works when moving the pointer is safe.
 
 Both commands take a temporary screenshot, which can include sensitive text.
-Check the outlined target before saving. Add steps such as “Account → Settings”
+Saving confirms the highlighted element. Check its outline and label first,
+especially on curved shapes, overlays and animations. If the outline is wrong
+or the page is too dense for element selection, use **A** to draw the exact area.
+Add steps such as “Account → Settings”
 to help someone reproduce it. To keep the displayed image, check **Keep this
 crop locally**. Leave it unchecked for a text-only note. The steps are shared
 in reports; images stay in this Chrome profile. For no screenshot at all,

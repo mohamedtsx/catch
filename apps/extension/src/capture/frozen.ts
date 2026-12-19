@@ -1,5 +1,5 @@
 import type { Rect, Target } from "../model";
-import { candidate, describeElement, hierarchy, pageHit, rendered, sampleArea } from "./index";
+import { candidate, describeElement, hierarchy, rendered } from "./index";
 
 export type FrozenTargets = {
   trails: Target[][];
@@ -7,75 +7,82 @@ export type FrozenTargets = {
   area(rect: Rect): Target;
 };
 
-export function snapshot(priority?: Element): FrozenTargets {
-  const { scrollX, scrollY, innerWidth, innerHeight } = window;
-  const view = { scrollX, scrollY, innerWidth, innerHeight };
-  const trails: Target[][] = [];
-  const saved = new Map<Element, Target>();
-  const start = performance.now();
-  function capture(element: Element) {
-    let target = saved.get(element);
-    if (!target) {
-      // Bound Finder searches across the frame. Unique, safe IDs still work afterwards.
-      target = describeElement(element, saved.size < 32 && performance.now() - start < 10 ? 6 : 0);
-      saved.set(element, target);
+function* intervals(edges: number[], limit: number) {
+  let start = 0;
+  for (const end of [...new Set(edges)].sort((a, b) => a - b)) {
+    if (end > start && start < limit) {
+      yield [start, Math.min(end, limit)] as const;
+      start = end;
     }
-    return target;
   }
+}
 
-  // Capture the actual hover hit first, even on deeply scrolled pages where
-  // the walk may run out of time before it reaches the open menu.
-  const hovered = priority?.matches(":hover:not(body,html)") ? candidate(priority) : null;
-  const first = hovered && rendered(hovered) ? hierarchy(hovered).slice(0, 32).map(capture) : [];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+// Split at visible edges so the browser can hit exposed parts of overlapping
+// controls independently. No stacking order or clipping rules to reconstruct.
+function* regions(width: number, height: number) {
+  const boxes: DOMRect[] = [];
+  for (const el of document.body.getElementsByTagName("*")) {
+    const b = el.getBoundingClientRect();
+    if (b.bottom > 0 && b.top < height && b.right > 0 && b.left < width && b.width && b.height)
+      boxes.push(b);
+    if (boxes.length > 4096) return;
+  }
+  const rows = boxes.flatMap((b) => [Math.floor(b.top), Math.ceil(b.bottom)]);
+  for (const [top, bottom] of intervals(rows, height)) {
+    const row = boxes.filter((b) => b.top < bottom && b.bottom > top);
+    const columns = row.flatMap((b) => [Math.floor(b.left), Math.ceil(b.right)]);
+    for (const [left, right] of intervals(columns, width)) yield { left, right, top, bottom };
+  }
+}
+
+export function snapshot(priority?: Element | null): FrozenTargets {
+  const { scrollX, scrollY, innerWidth, innerHeight } = window;
+  const saved = new Map<Element, Target>();
+  const paths = new Map<Element, Target[]>();
+  const hits: (Pick<DOMRect, "left" | "right" | "top" | "bottom"> & {
+    x: number;
+    y: number;
+    trail: Target[];
+  })[] = [];
+  function capture(el: Element) {
+    if (!saved.has(el)) saved.set(el, describeElement(el, saved.size < 32 ? 6 : 0));
+    return saved.get(el)!;
+  }
+  const first = priority && candidate(priority);
+  if (first && !first.matches("body,html,[data-pinpoint-root]")) capture(first);
   let probes = 0;
-  for (let i = 0; i < 6000 && probes < 384 && saved.size < 512; i++) {
-    if (probes >= 8 && performance.now() - start > 40) break;
-    const el = walker.nextNode() as Element | null;
-    if (!el) break;
-    const box = el.getBoundingClientRect();
-    const left = Math.max(0, box.left),
-      right = Math.min(innerWidth, box.right);
-    const top = Math.max(0, box.top),
-      bottom = Math.min(innerHeight, box.bottom);
-    if (left >= right || top >= bottom || candidate(el) !== el || !rendered(el)) continue;
-    // Confirm paint order through the extension before the page can change.
-    probes++;
-    const hit = pageHit((left + right) / 2, (top + bottom) / 2);
-    if (!hit || !el.contains(hit)) continue;
-    const path = hierarchy(el);
-    if (path.length && path.length <= 32) trails.push(el === hovered ? first : path.map(capture));
+  for (const box of regions(innerWidth, innerHeight)) {
+    if (++probes > 32768) {
+      hits.length = 0;
+      paths.clear();
+      break;
+    }
+    const x = Math.floor((box.left + box.right) / 2);
+    const y = Math.floor((box.top + box.bottom) / 2);
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || hit === document.body || hit === document.documentElement) continue;
+    const el = candidate(hit);
+    if (!paths.has(el)) paths.set(el, rendered(el) ? hierarchy(el).slice(0, 32).map(capture) : []);
+    const trail = paths.get(el)!;
+    if (trail.length) hits.push({ ...box, x: x + scrollX, y: y + scrollY, trail });
   }
-
-  // Children precede containers. Neither lookup needs live elements or layout.
-  saved.clear();
-  trails.reverse();
-  if (first.length && !trails.includes(first)) trails.unshift(first);
-  function at(x: number, y: number) {
-    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return [];
-    return (
-      trails.find((trail) => {
-        const rect = trail[0]!.rect;
-        return (
-          x + scrollX >= rect.x &&
-          x + scrollX < rect.x + rect.width &&
-          y + scrollY >= rect.y &&
-          y + scrollY < rect.y + rect.height
-        );
-      }) ?? []
-    );
-  }
+  const trails = [...paths.values()].filter((trail) => trail.length);
+  const preferred = first && paths.get(first);
+  if (preferred?.length) trails.unshift(...trails.splice(trails.indexOf(preferred), 1));
+  const at = (x: number, y: number) =>
+    hits.find((b) => x >= b.left && x < b.right && y >= b.top && y < b.bottom)?.trail ?? [];
   return {
-    // Start keyboard traversal on the hovered control without putting a
-    // hovered container in front of its children during pointer hit testing.
-    trails: first.length ? [first, ...trails.filter((t) => t !== first)] : trails,
+    trails,
     at,
-    area: (rect) =>
-      sampleArea(
-        rect,
-        view,
-        (x, y) => at(x, y)[0],
-        (hit) => hit.selector,
-      ),
+    area(rect) {
+      const anchors = new Set<string>();
+      for (const { x, y, trail } of hits) {
+        if (x < rect.x || x >= rect.x + rect.width || y < rect.y || y >= rect.y + rect.height)
+          continue;
+        if (trail[0]?.selector) anchors.add(trail[0].selector);
+        if (anchors.size === 5) break;
+      }
+      return { type: "area", label: "Area", rect, ...(anchors.size && { anchors: [...anchors] }) };
+    },
   };
 }

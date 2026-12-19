@@ -261,6 +261,89 @@ test("preserve a disappearing menu through composition, resume and review", asyn
   });
 });
 
+test("freeze keeps small, deep and partly covered targets on a long page", async () => {
+  await extension(async ({ page, action, click, has }) => {
+    await page.route("https://site.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html>
+          <style>
+            body { margin:0 } i { display:block; height:2px }
+            main { position:relative; height:100vh }
+            button { position:absolute; left:20px; top:24px; width:200px; height:42px }
+            #front { left:80px; width:90px; z-index:1 }
+            #deep { top:100px }
+            section { position:absolute; top:200px; display:grid; grid-template-columns:repeat(30, 30px) }
+            span { height:20px }
+          </style>
+          <aside aria-hidden="true">${"<i></i>".repeat(6500)}</aside>
+          <main>
+            <button id="front">Front</button><button>Behind</button>
+            ${"<div>".repeat(40)}<button id="deep">Nested</button>${"</div>".repeat(40)}
+            <section>${Array.from({ length: 600 }, (_, i) => `<span>${i}</span>`).join("")}</section>
+          </main>`,
+      }),
+    );
+    await page.goto("https://site.test/long");
+    await page.locator("main").evaluate((el) => el.scrollIntoView());
+    await action();
+    await click("Browse");
+    await page.keyboard.press("Alt+Shift+z");
+    await expect.poll(() => has("Resume")).toBe(true);
+    await page.locator("main").evaluate((el) => el.remove());
+    for (const [x, y, name] of [
+      [885, 590, "599"],
+      [15, 210, "0"],
+      [120, 120, "Nested"],
+      [45, 40, "Behind"],
+      [120, 40, "Front"],
+    ] as const) {
+      await page.mouse.click(x, y);
+      await expect.poll(() => has(`Captured view of ${name}`)).toBe(true);
+      await page.keyboard.press("Escape");
+      await expect.poll(() => has("Resume")).toBe(true);
+    }
+  });
+});
+
+for (const mode of ["Select", "Area"]) {
+  test(`capture shortcuts work in ${mode} without switching to Browse`, async () => {
+    await extension(async ({ page, action, click, has }) => {
+      await page.route("https://site.test/**", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: `<!doctype html><button style="width:160px;height:60px;border:0;background:#1355a9">Shipping</button>`,
+        }),
+      );
+      await page.goto("https://site.test/");
+      await action();
+      await expect.poll(() => has("Select")).toBe(true);
+      if (mode === "Area") await click(mode);
+      await page.mouse.move(70, 35);
+      await page.keyboard.press("Alt+Shift+z");
+      await expect.poll(() => has("Resume")).toBe(true);
+      // Move off the button before checking the captured left edge for a baked-in outline.
+      await page.mouse.move(200, 100);
+      const edge = await sharp(await page.screenshot())
+        .extract({ left: 8, top: 30, width: 1, height: 1 })
+        .removeAlpha()
+        .raw()
+        .toBuffer();
+      expect([...edge]).toEqual([19, 85, 169]);
+      await page.mouse.click(70, 35);
+      await expect.poll(() => has("Captured view of Shipping")).toBe(true);
+      await page.keyboard.press("Escape");
+      await click("Resume");
+      await click(mode);
+      await page.mouse.move(70, 35);
+      await page.keyboard.press("Alt+Shift+q");
+      await expect.poll(() => has("Captured view of Shipping")).toBe(true);
+      await page.keyboard.press("Escape");
+      await expect.poll(() => has("Freeze visible tab")).toBe(true);
+    });
+  });
+}
+
 test("quick capture preserves focus-dependent content and restores keyboard focus", async () => {
   await extension(async ({ page, action, click, has }) => {
     await page.setViewportSize({ width: 390, height: 760 });
