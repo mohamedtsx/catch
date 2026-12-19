@@ -29,6 +29,11 @@ analytics, automatic redaction, uploads, debugger permission or background captu
 
 ## Verification
 
+TASK-016 · 2026-12-19: Chromium showed both Browse shortcuts on one line at
+320, 360, 381, 390 and 1160 CSS px. The Freeze icon measures 12px inside a
+30px-high button. Freeze and Resume worked at 320px. Screenshot details
+remain in Feedback options and the privacy notice.
+
 Use `pnpm test` for sender isolation, capture, storage and export checks. Build
 before `pnpm test:e2e`. Use synthetic pages for saved screenshots. Check native
 focus return, hidden/replaced controls, hover loss, menu removal and multiple

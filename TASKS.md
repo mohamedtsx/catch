@@ -17,5 +17,6 @@
 | TASK-013 | lead / fix/sheet-note-focus | P2 keep live notes editable over React Aria sheets | done · [Chromium and Drawer checks](docs/engineering/capture.md#live-editor-focus--task-013) |
 | TASK-014 | lead / fix/frozen-targets | P0, P7–9 deterministic frozen selection and capture shortcuts in all live modes | done · [target checks](docs/engineering/capture.md#p0-p78-frozen-targets--task-014) |
 | TASK-015 | lead / feat/feedback-targets | Human-readable titles, captured surface context, draft-safe retargeting and exports | done locally · [verification](docs/engineering/feedback-targets.md#verification) |
+| TASK-016 | lead / fix/compact-capture-toolbar | One-line Browse shortcuts and smaller Freeze icon | done · [Chromium checks](docs/engineering/frames.md#verification) |
 
-See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-016.
+See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-017.

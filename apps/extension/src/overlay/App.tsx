@@ -359,22 +359,19 @@ export function App({ close }: { close: () => void }) {
                   : "")}
         </div>
         {mode === "Browse" && !panel && !session && (
-          <div className="moment-tools">
-            <div className="row flex-wrap justify-center">
-              <span title="Hover or focus a page element and use this shortcut">
-                Quick capture <kbd>Alt+Shift+Q</kbd>
-              </span>
-              <button
-                aria-label="Freeze visible tab"
-                aria-keyshortcuts="Alt+Shift+Z"
-                title="Freeze the visible tab in memory"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => void take("freeze", e.nativeEvent)}
-              >
-                <Pause /> Freeze <kbd>Alt+Shift+Z</kbd>
-              </button>
-            </div>
-            <small>Both take a temporary screenshot of this tab.</small>
+          <div className="moment-tools row">
+            <span title="Hover or focus a page element and use this shortcut">
+              Quick capture <kbd>Alt+Shift+Q</kbd>
+            </span>
+            <button
+              aria-label="Freeze visible tab"
+              aria-keyshortcuts="Alt+Shift+Z"
+              title="Freeze the visible tab in memory"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => void take("freeze", e.nativeEvent)}
+            >
+              <Pause /> Freeze <kbd>Alt+Shift+Z</kbd>
+            </button>
           </div>
         )}
         {changingTarget ? (

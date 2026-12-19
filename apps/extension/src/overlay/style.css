@@ -158,12 +158,11 @@ summary {
   inset: auto 0 18px;
 }
 .moment-tools {
-  @apply px-3 py-2 text-center;
+  @apply px-3 py-1 whitespace-nowrap;
   font-size: 12px;
 }
-.moment-tools small {
-  display: block;
-  margin-top: 4px;
+.moment-tools svg {
+  @apply size-3;
 }
 .moment-tools kbd {
   color: #ffbad9;
@@ -171,7 +170,13 @@ summary {
 }
 .moment-tools button {
   background: #303034;
-  padding-inline: 10px;
+  padding-inline: 12px;
+}
+@media (max-width: 390px) {
+  .moment-tools {
+    font-size: min(11px, 3.125vw);
+    padding-inline: 6px;
+  }
 }
 .frozen {
   position: fixed;
