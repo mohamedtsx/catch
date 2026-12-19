@@ -33,7 +33,8 @@ pnpm build
 ## Give feedback
 
 - **V** selects an element. Hover, press **↑ / ↓** to refine the target and click.
-  In the editor use the target menu or **Alt+↑ / ↓**. **A** draws an area.
+  In the editor use **Alt+↑ / ↓** for the hierarchy or click the pink **+**
+  or note number to pick another target. **A** draws an area.
 - Type a comment. **Enter** saves, **Shift+Enter** adds a line, **Esc** cancels.
   Click a numbered pin to edit or delete. Unsaved text is lost on navigation,
   extension toggle or reload. Save before leaving.

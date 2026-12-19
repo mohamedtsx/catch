@@ -32,8 +32,8 @@ The comment field starts at two lines, grows as text wraps, and scrolls
 internally at 35% of the viewport height. It uses native CSS field sizing
 where available and measures the textarea on older supported Chrome versions.
 
-The editor and Review show the note title without an HTML tag. The arrow
-beside the editor title opens the hierarchy and **Pick another target…**.
+The editor and Review display plain note titles. The editor's pink **+** or
+note number starts **Pick another target** without a title menu.
 Alt+↑/↓ still moves through the hierarchy. Target details uses a full-width
 field with “Steps to reproduce” as both placeholder and accessible name.
 

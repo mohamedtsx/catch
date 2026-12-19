@@ -6,7 +6,7 @@ import { bounds, describeElement, visibleTarget } from "../capture";
 import { crop, type Frame } from "../capture/frame";
 import type { Draft, Note, Target } from "../model";
 import { stepsLimit } from "../records";
-import { targetLabel, targetSummary } from "../target-label";
+import { targetLabel } from "../target-label";
 import { startVoice } from "../voice";
 import { Outline, type Pick, type View } from "../capture/Selection";
 import type { Preferences } from "../voice/Options";
@@ -189,34 +189,22 @@ export function Editor({
         style={rect ? {} : { transform: "translate(-50%,-50%)" }}
       >
         <div className="row">
-          <span className="number">{note?.id ?? "+"}</span>
+          <button
+            className="number"
+            aria-label="Pick another target"
+            title="Pick another target"
+            disabled={busy}
+            onClick={() => {
+              stop.current?.();
+              chooseTarget();
+            }}
+          >
+            {note?.id ?? "+"}
+          </button>
           <div className="target-heading">
-            <div className="note-heading">
-              <strong className="note-title" title={targetSummary(target)}>
-                <bdi>{title}</bdi>
-              </strong>
-              <select
-                className="target"
-                aria-label="Target options"
-                value=""
-                disabled={busy}
-                onChange={(e) => {
-                  if (e.target.value !== "pick") return changeTarget(Number(e.target.value));
-                  stop.current?.();
-                  chooseTarget();
-                }}
-              >
-                <option value="" hidden />
-                {trail.map((el, i) => (
-                  <option key={i} value={i} disabled={i === index}>
-                    {el instanceof Element
-                      ? `${el.localName}${el.id ? `#${el.id}` : ""}`
-                      : el.label}
-                  </option>
-                ))}
-                <option value="pick">Pick another target…</option>
-              </select>
-            </div>
+            <strong className="note-title" title={title}>
+              <bdi>{title}</bdi>
+            </strong>
             {subtitle && (
               <span className="target-context" title={subtitle}>
                 <bdi>{subtitle}</bdi>

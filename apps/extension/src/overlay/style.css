@@ -23,7 +23,6 @@
 }
 button,
 textarea,
-select,
 dialog {
   color: inherit;
   font: inherit;
@@ -88,7 +87,6 @@ h3 {
   color: var(--subtle);
 }
 summary,
-select,
 input,
 label {
   cursor: pointer;
@@ -261,14 +259,13 @@ summary {
   gap: 2px;
 }
 .editor .number {
+  min-width: 24px;
+  min-height: 24px;
   margin-right: 6px;
 }
 .target-heading {
   flex: 1;
   min-width: 0;
-}
-.note-heading {
-  @apply flex items-center;
 }
 .note-title,
 .target-context {
@@ -281,13 +278,9 @@ summary {
 .note-title {
   max-width: min(40ch, 100%);
 }
-.target-context,
-.target {
+.target-context {
   color: var(--subtle);
   font-size: 12px;
-}
-.target {
-  @apply size-6 shrink-0;
 }
 textarea {
   @apply block w-full;

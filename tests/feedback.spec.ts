@@ -56,11 +56,6 @@ async function extension(
     await context.close();
   }
 }
-async function pickAnotherTarget(page: Page, click: (name: string) => Promise<void>) {
-  await click("Target options");
-  await page.keyboard.press("End");
-  await page.keyboard.press("Enter");
-}
 
 test("annotate a site, revisit, resolve and export only open feedback", async ({}, info) => {
   await extension(async ({ page, action, click, has: control }) => {
@@ -79,6 +74,7 @@ test("annotate a site, revisit, resolve and export only open feedback", async ({
     await page.mouse.click(150, 120);
     await expect.poll(() => control("Comment")).toBeTruthy();
     expect(await control("Change target")).toBe(false);
+    expect(await control("Target options")).toBe(false);
     await click("Target details");
     await click("Steps to reproduce");
     await page.keyboard.type("Open the homepage");
@@ -228,12 +224,12 @@ test("names sheet controls in the report and retargets a missing note without lo
     expect(markdown).not.toMatch(/PRIVATE-FIELD|PRIVATE-URL/);
 
     await click("Move the sheet close button");
-    await pickAnotherTarget(page, click);
+    await click("Pick another target");
     await page.keyboard.press("Escape");
     await expect.poll(() => has("Comment")).toBe(true);
     await page.keyboard.press("End");
     await page.keyboard.type(" instead");
-    await pickAnotherTarget(page, click);
+    await click("Pick another target");
     await click("Browse page");
     await page.locator("#open").click();
     await expect(page.locator("#coupon-sheet")).toBeVisible();
@@ -356,7 +352,7 @@ test("preserve a disappearing menu through composition, resume and review", asyn
       { target: { type: "area" }, moment: { method: "freeze" } },
     ]);
     await click("Increase the padding");
-    await pickAnotherTarget(page, click);
+    await click("Pick another target");
     const heading = (await page.locator("h2").boundingBox())!;
     await page.mouse.click(heading.x + 70, heading.y + heading.height / 2);
     await expect.poll(() => has("Saving a new target removes the old local preview.")).toBe(true);
