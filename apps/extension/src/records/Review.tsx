@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Download, ExternalLink, X } from "lucide-react";
 import type { Change, Note } from "../model";
+import { NoteTitle } from "../NoteTitle";
 import { targetLabel, targetSummary } from "../target-label";
 import { groupNotes, json, markdown, mutate, siteFor } from "./index";
 
@@ -78,14 +79,7 @@ export function Review({ notes, page, available, close, edit, copy, notify }: Pr
                       onClick={() => edit(n)}
                       title={n.url !== page ? "Open page, then activate Catch" : "Edit feedback"}
                     >
-                      <strong className="note-title" title={title}>
-                        <bdi>{title}</bdi>
-                      </strong>
-                      {subtitle && (
-                        <small title={subtitle}>
-                          <bdi>{subtitle}</bdi>
-                        </small>
-                      )}
+                      <NoteTitle title={title} subtitle={subtitle} />
                       {n.url !== page && <ExternalLink aria-label="Other page" />}
                       <span>{n.comment}</span>
                       {n.url === page && !available(n) && (

@@ -32,7 +32,9 @@ The comment field starts at two lines, grows as text wraps, and scrolls
 internally at 35% of the viewport height. It uses native CSS field sizing
 where available and measures the textarea on older supported Chrome versions.
 
-The editor and Review display plain note titles. The editor's pink **+** or
+The editor and Review use one line for the title and muted context, separated
+by a middle dot. Long titles end in an ellipsis; hovering shows the full text.
+The editor's pink **+** or
 note number starts **Pick another target** without a title menu.
 Alt+↑/↓ still moves through the hierarchy. Target details uses a full-width
 field with “Steps to reproduce” as both placeholder and accessible name.
@@ -57,6 +59,10 @@ existing structured fields for all notes. Both formats still remove page URL
 credentials, query and fragment, and omit previews.
 
 ## Verification
+
+TASK-021 · 2026-12-19: Chromium measured “Element · Starts” as one line
+in the editor and Review at 320 and 1160 CSS px. The 320px regression test
+checks the bounds of both text runs before and after saving.
 
 TASK-017 · 2026-12-19: Chromium verified the inline tag at 320px in Review,
 the full-width steps field in the editor, saved steps, and retargeting from

@@ -263,24 +263,21 @@ summary {
   min-height: 24px;
   margin-right: 6px;
 }
-.target-heading {
+.editor .note-title {
   flex: 1;
   min-width: 0;
 }
-.note-title,
-.target-context {
+.note-title {
   display: block;
-  max-width: 100%;
+  max-width: min(40ch, 100%);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.note-title {
-  max-width: min(40ch, 100%);
-}
 .target-context {
   color: var(--subtle);
   font-size: 12px;
+  font-weight: 400;
 }
 textarea {
   @apply block w-full;
@@ -403,7 +400,7 @@ article .row {
   background: transparent;
   color: #ffb7da;
 }
-.note span {
+.note > span {
   white-space: pre-wrap;
 }
 article details {

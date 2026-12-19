@@ -76,9 +76,10 @@ test("annotate a site, revisit, resolve and export only open feedback", async ({
     expect(await control("Change target")).toBe(false);
     expect(await control("Target options")).toBe(false);
     await click("Target details");
-    await click("Steps to reproduce");
+    // Expanding the disclosure repositions the editor. Tab follows its focus order.
+    await page.keyboard.press("Tab");
     await page.keyboard.type("Open the homepage");
-    await click("Comment");
+    await page.keyboard.press("Tab");
     await page.keyboard.press("Alt+ArrowUp");
     await page.keyboard.press("Alt+ArrowDown");
     await page.keyboard.type("Reduce heading size");
@@ -112,6 +113,44 @@ test("annotate a site, revisit, resolve and export only open feedback", async ({
     expect(text).not.toMatch(/Reduce heading size|Open the homepage|PRIVATE/);
     await action();
     await expect(host).toHaveCount(0);
+  });
+});
+
+test("keep the note title and context on one line in the editor and Review", async () => {
+  await extension(async ({ page, action, has, click }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.route("https://site.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><section aria-label="Starts"><div style="width:140px;height:60px"></div></section>`,
+      }),
+    );
+    await page.goto("https://site.test/");
+    await action();
+    await expect.poll(() => has("Select")).toBe(true);
+    const client = await page.context().newCDPSession(page);
+    async function checkTitle() {
+      const { nodes } = await client.send("Accessibility.getFullAXTree");
+      async function textBox(name: string) {
+        const node = nodes.find((n) => n.role?.value === "StaticText" && n.name?.value === name);
+        const { model } = await client.send("DOM.getBoxModel", {
+          backendNodeId: node!.backendDOMNodeId!,
+        });
+        return model.border;
+      }
+      const [title, context] = await Promise.all([textBox("Element"), textBox("Starts")]);
+      expect(context[0]).toBeGreaterThan(title[2]!);
+      expect(context[1]).toBeLessThan(title[5]!);
+    }
+    await page.mouse.click(55, 36);
+    await expect.poll(() => has("Comment")).toBe(true);
+    await checkTitle();
+    await page.keyboard.type("Check position");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => has("Edit note 1")).toBe(true);
+    await click("Review feedback");
+    await expect.poll(() => has("Close review")).toBe(true);
+    await checkTitle();
   });
 });
 

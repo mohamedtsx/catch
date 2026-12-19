@@ -22,5 +22,6 @@
 | TASK-018 | lead / fix/steps-limit | Allow 1,000 characters for reproduction steps across all note types | done · [records](docs/engineering/records.md) |
 | TASK-019 | lead / fix/plain-note-titles | Remove HTML tags from editor and Review titles, retain target menu | done · [editor](docs/engineering/feedback-targets.md#editor-and-export) |
 | TASK-020 | lead / fix/remove-title-menu | Plain editor title, retarget via the note marker | done · [editor](docs/engineering/feedback-targets.md#editor-and-export) |
+| TASK-021 | lead / fix/single-line-note-title | Keep title and muted context on one line in the editor and Review | done · [verification](docs/engineering/feedback-targets.md#verification) |
 
-See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-021.
+See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-022.

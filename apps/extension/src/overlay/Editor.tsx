@@ -5,6 +5,7 @@ import { ArrowUp, Mic, Square, Trash2, X } from "lucide-react";
 import { bounds, describeElement, visibleTarget } from "../capture";
 import { crop, type Frame } from "../capture/frame";
 import type { Draft, Note, Target } from "../model";
+import { NoteTitle } from "../NoteTitle";
 import { stepsLimit } from "../records";
 import { targetLabel } from "../target-label";
 import { startVoice } from "../voice";
@@ -201,16 +202,7 @@ export function Editor({
           >
             {note?.id ?? "+"}
           </button>
-          <div className="target-heading">
-            <strong className="note-title" title={title}>
-              <bdi>{title}</bdi>
-            </strong>
-            {subtitle && (
-              <span className="target-context" title={subtitle}>
-                <bdi>{subtitle}</bdi>
-              </span>
-            )}
-          </div>
+          <NoteTitle title={title} subtitle={subtitle} />
           <button aria-label="Cancel editing" title="Cancel · Esc" disabled={busy} onClick={cancel}>
             <X />
           </button>
