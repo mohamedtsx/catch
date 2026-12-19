@@ -9,7 +9,7 @@ name, icon and report format. It cannot import another extension's storage.
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Choose **Load unpacked** and select the `dist/` folder. If you have only
-   `release/pinpoint-1.1.0.zip`, extract it first and select the folder containing
+   `release/pinpoint-0.1.2.zip`, extract it first and select the folder containing
    `manifest.json`.
 3. Open a normal web page and click Pinpoint in the Extensions menu. Pin it for
    quick access. The suggested shortcut is **Alt+Shift+F**; Chrome may reserve

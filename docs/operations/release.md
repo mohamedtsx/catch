@@ -1,8 +1,13 @@
 # Release and publication
 
+Use `0.x` versions during development. Reserve `1.0.0` for the first
+owner-approved production release. Earlier `1.0.0` and `1.1.0` references
+in verification reports identify unpublished local builds. Their ZIPs and
+checksums were moved to `release/archive/` before reserving `1.0.0`.
+
 1. Build from the reviewed revision with the frozen lockfile. Run the checks
    in [README](../../README.md) and `pnpm audit`. Verify the ZIP from `release/`
-   using `sha256sum -c pinpoint-1.1.0.zip.sha256`. Load the extracted folder in a
+   using `sha256sum -c pinpoint-0.1.2.zip.sha256`. Load the extracted folder in a
    disposable Chrome profile. Keep the previous known-good ZIP for rollback.
 2. Run the [microphone checklist](../engineering/voice.md), keyboard and screen
    reader review, file-access toggle and restricted-page checks in stable Chrome.
@@ -19,6 +24,6 @@
 4. Only the owner authorizes store submission. Upload the versioned ZIP with
    `manifest.json` at the root. For a published regression, halt rollout and
    package the prior compatible source at a higher version; verify stored notes
-   before rollout. Version 1.0.0 rejects the new optional `moment` field. Keep
-   the 1.1 reader in rollback builds. Export JSON before uninstall; there is no
+   before rollout. The early build at `4eb0544` rejects the optional `moment`
+   field. Keep support for it in rollback builds. Export JSON before uninstall; there is no
    import path and downloaded reports omit images.

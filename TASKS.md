@@ -11,5 +11,6 @@
 | TASK-007 | lead / feat/state-aware | Validate transient UI interference; implement quick capture, frozen annotation and contextual review; verify release | done locally · `2dc81f2` · [evidence](docs/evidence/state-aware-2026-12-19.md) |
 | TASK-008 | capture / feat/frozen-targets | P7 preserve visible DOM targets without consulting changed layout | done · `bd8273d` |
 | TASK-009 | records / feat/moment-review | P8–9 contextual review, image omission and storage validation | done · `193f6f2` |
+| TASK-010 | lead / chore/prerelease-0.1.2 | P6 reset unpublished version to 0.1.2 and reserve 1.0.0 for production | done · ZIP, unpacked reload and 3 Chromium scenarios passed |
 
-See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-010.
+See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-011.
