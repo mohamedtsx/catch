@@ -10,7 +10,8 @@ Reimplement observed workflows with independent branding and assets.
   ancestors and back with arrows, Alt+arrows in the editor or hierarchy controls.
   Save trimmed nonempty text on Enter; Shift+Enter inserts a newline. Capture
   viewport, document CSS bounds, DOM context and approximate area anchors.
-  Avoid editable values. Show numbered pins on the matching page.
+  Avoid editable values. Show numbered pins on the matching page. With a
+  React Aria sheet open, typing a live note must leave its fields unchanged.
 - **P3 Review.** Locally persist notes by site, excluding query, fragment and URL
   credentials. Review across paths grouped by path and viewport width. Edit,
   resolve, reopen, delete, inspect technical details and confirm site-wide clear.

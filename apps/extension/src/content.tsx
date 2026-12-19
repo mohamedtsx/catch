@@ -7,6 +7,9 @@ const scope = globalThis as typeof globalThis & { closePinpoint?: () => void };
 function mount() {
   const host = document.createElement("div");
   host.dataset.pinpointRoot = "";
+  // React Aria sheets see the shadow host as the focus target. Mark it as
+  // overlay UI so their focus scope lets the note editor receive keystrokes.
+  host.dataset.reactAriaTopLayer = "true";
   host.style.cssText =
     "all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:none!important;display:block!important";
   const shadow = host.attachShadow({ mode: "closed" });

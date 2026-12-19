@@ -107,6 +107,53 @@ test("annotate a site, revisit, resolve and export only open feedback", async ({
   });
 });
 
+test("type a live note over a focus-trapped sheet without editing the site", async () => {
+  await extension(async ({ page, action, click, has }) => {
+    // Model React Aria's focus containment and its exception for top-layer UI.
+    await page.route("https://site.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html>
+          <section role="dialog" aria-modal="true" aria-label="New coupon">
+            <button style="position:fixed;top:40px;right:40px;width:100px;height:40px">Expand</button>
+            <input aria-label="Amount" value="25">
+          </section>
+          <script>
+            const sheet = document.querySelector('section');
+            const field = document.querySelector('input');
+            document.addEventListener('focusin', e => {
+              if (!sheet.contains(e.target) && !e.target.closest('[data-react-aria-top-layer]'))
+                field.focus();
+            });
+            field.focus();
+          </script>`,
+      }),
+    );
+    await page.goto("https://site.test/coupons");
+    const field = page.getByLabel("Amount");
+    await expect(field).toBeFocused();
+    await action();
+    await expect.poll(() => has("Select")).toBe(true);
+    await page.mouse.click(1070, 60);
+    await expect.poll(() => has("Comment")).toBe(true);
+    await page.keyboard.type("Move ");
+    await click("Comment");
+    await page.keyboard.type("this button");
+    await expect(field).toHaveValue("25", { timeout: 500 });
+    await page.keyboard.press("Enter");
+    await click("Edit note 1");
+    await page.keyboard.press("Escape");
+    await click("Review feedback");
+    await expect.poll(() => has("Move this button")).toBe(true);
+    expect(await has("Preview")).toBe(false);
+    await click("Close review");
+    await click("Browse");
+    await field.click({ timeout: 2000 });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("25");
+  });
+});
+
 test("preserve a disappearing menu through composition, resume and review", async ({}, info) => {
   await extension(async ({ page, action, click, has }) => {
     await page.route("https://site.test/**", (r) =>

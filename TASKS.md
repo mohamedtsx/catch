@@ -14,5 +14,6 @@
 | TASK-010 | lead / chore/prerelease-0.1.2 | P6 reset unpublished version to 0.1.2 and reserve 1.0.0 for production | done · ZIP, unpacked reload and 3 Chromium scenarios passed |
 | TASK-011 | lead / chore/catch-name | Rename Pinpoint to Catch while retaining existing storage keys | done · packaged manifest, checksum, 19 unit tests and 3 Chromium scenarios passed |
 | TASK-012 | lead / chore/github-contributions | Public GitHub contribution guide, templates, security reporting and MIT licensing | [mohamedtsx/catch](https://github.com/mohamedtsx/catch) · [contributing](CONTRIBUTING.md) |
+| TASK-013 | lead / fix/sheet-note-focus | P2 keep live notes editable over React Aria sheets | done · [Chromium and Drawer checks](docs/engineering/capture.md#live-editor-focus--task-013) |
 
-See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-013.
+See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-014.

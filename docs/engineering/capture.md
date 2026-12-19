@@ -25,6 +25,19 @@ four quadrants through the overlay. Anchors are optional context only.
 bundle in Chromium 156 verified both scroll axes, overlay hit testing,
 relocation and editable-text exclusion. TASK-005 covers the built extension.
 
+## Live editor focus · TASK-013
+
+React Aria sees the closed shadow host when focus enters Catch. Mark the host
+with `data-react-aria-top-layer` before attaching it so a sheet's focus scope
+accepts the editor. This leaves the site's focus handling in place and takes
+no screenshot. Other focus-trap implementations may use different rules.
+
+2026-12-19: the Chromium regression reproduced note text entering a page input
+before the fix. An isolated HeroUI 3.2.8 Drawer with synthetic fields also
+reproduced the failure. After the fix, activating Catch before or after opening
+the Drawer allowed typing, saving, reopening and canceling without changing
+the field or closing the sheet. The authenticated portal was not exercised.
+
 ## P7–8 frozen targets · TASK-008
 
 Call `snapshot()` before moving focus. `at(x, y)` takes viewport coordinates;
