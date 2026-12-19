@@ -292,10 +292,14 @@ select.target {
 }
 textarea {
   @apply block w-full;
-  resize: vertical;
+  field-sizing: content;
+  resize: none;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 9px 2px;
   font-size: 14px;
-  max-height: 35vh;
+  min-height: calc(2lh + 18px);
+  max-height: max(calc(2lh + 18px), 35dvh);
 }
 textarea:focus {
   outline: 0;

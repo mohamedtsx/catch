@@ -52,6 +52,15 @@ export function Editor({
   const stop = useRef<(() => void) | undefined>(undefined);
   const input = useRef<HTMLTextAreaElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!field || CSS.supports("field-sizing", "content")) return;
+    // Chrome versions before field-sizing still support Catch.
+    const scrollTop = field.scrollTop;
+    field.style.height = "0";
+    field.style.height = `${field.scrollHeight}px`;
+    field.scrollTop = scrollTop;
+  }, [text, view.width, changingTarget]);
   const moment = (session.retargeted ? undefined : note?.moment) ?? frame?.moment;
   const [steps, setSteps] = useState(note?.steps ?? note?.moment?.steps ?? "");
   const [retainedTarget, setRetainedTarget] = useState<Target | undefined>(
@@ -292,7 +301,7 @@ export function Editor({
         <textarea
           autoFocus
           ref={input}
-          rows={Math.min(6, Math.max(2, text.split("\n").length))}
+          rows={2}
           aria-label="Comment"
           placeholder="What would you change?"
           value={text}

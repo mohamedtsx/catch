@@ -28,6 +28,10 @@ hit and selector checks. An opener is not required to verify a reopened pin.
 
 ## Editor and export
 
+The comment field starts at two lines, grows as text wraps, and scrolls
+internally at 35% of the viewport height. It uses native CSS field sizing
+where available and measures the textarea on older supported Chrome versions.
+
 Change target keeps the editor mounted as the reviewer chooses again. Use
 pointer selection or the keyboard picker (left/right, then Enter); Escape
 returns to the form. Browse page allows reopening a live sheet or menu without
@@ -64,3 +68,6 @@ credentials, query and fragment, and omit previews.
 
 This is built-extension verification in local Chromium. The [release
 gates](../operations/release.md) still apply before publication.
+
+Review note N1: `pnpm check` and an isolated Chromium check of textarea growth,
+scrolling and focus at 320 CSS px passed. Extension build held for final review.
