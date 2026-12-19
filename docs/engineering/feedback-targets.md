@@ -32,7 +32,12 @@ The comment field starts at two lines, grows as text wraps, and scrolls
 internally at 35% of the viewport height. It uses native CSS field sizing
 where available and measures the textarea on older supported Chrome versions.
 
-Change target keeps the editor mounted as the reviewer chooses again. Use
+The editor and Review show the muted HTML tag beside the note title. The
+editor's tag menu includes the hierarchy and **Pick another target…**.
+Alt+↑/↓ still moves through the hierarchy. Target details uses a full-width
+field with “Steps to reproduce” as both placeholder and accessible name.
+
+Choosing another target keeps the editor mounted. Use
 pointer selection or the keyboard picker (left/right, then Enter); Escape
 returns to the form. Browse page allows reopening a live sheet or menu without
 discarding the draft. Selecting another target preserves the comment and manual
@@ -52,6 +57,10 @@ existing structured fields for all notes. Both formats still remove page URL
 credentials, query and fragment, and omit previews.
 
 ## Verification
+
+TASK-017 · 2026-12-19: Chromium verified the inline tag at 320px in Review,
+the full-width steps field in the editor, saved steps, and retargeting from
+the tag menu. All 8 Chromium scenarios and 25 unit tests passed.
 
 2026-12-19 · Node 24.22.0, pnpm 10.34.6. `pnpm check`, `pnpm test`
 (25 tests), `pnpm build` and `pnpm test:e2e` (8 Chromium journeys) passed.

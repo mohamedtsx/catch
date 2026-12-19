@@ -78,9 +78,12 @@ export function Review({ notes, page, available, close, edit, copy, notify }: Pr
                       onClick={() => edit(n)}
                       title={n.url !== page ? "Open page, then activate Catch" : "Edit feedback"}
                     >
-                      <strong className="note-title" title={title}>
-                        <bdi>{title}</bdi>
-                      </strong>
+                      <span className="note-heading">
+                        <strong className="note-title" title={title}>
+                          <bdi>{title}</bdi>
+                        </strong>
+                        {n.target.tag && <small className="target">{`<${n.target.tag}>`}</small>}
+                      </span>
                       {subtitle && (
                         <small title={subtitle}>
                           <bdi>{subtitle}</bdi>

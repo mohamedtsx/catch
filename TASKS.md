@@ -18,5 +18,6 @@
 | TASK-014 | lead / fix/frozen-targets | P0, P7–9 deterministic frozen selection and capture shortcuts in all live modes | done · [target checks](docs/engineering/capture.md#p0-p78-frozen-targets--task-014) |
 | TASK-015 | lead / feat/feedback-targets | Human-readable titles, captured surface context, draft-safe retargeting and exports | done locally · [verification](docs/engineering/feedback-targets.md#verification) |
 | TASK-016 | lead / fix/compact-capture-toolbar | One-line Browse shortcuts and smaller Freeze icon | done · [Chromium checks](docs/engineering/frames.md#verification) |
+| TASK-017 | lead / fix/compact-note-editor | Inline target tag, target menu and full-width reproduction steps | done · [verification](docs/engineering/feedback-targets.md#verification) |
 
-See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-017.
+See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-018.

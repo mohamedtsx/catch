@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { autoUpdate, computePosition, flip, offset, shift } from "@floating-ui/dom";
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { ArrowUp, ChevronDown, ChevronUp, Mic, Square, Trash2, X } from "lucide-react";
+import { ArrowUp, Mic, Square, Trash2, X } from "lucide-react";
 import { bounds, describeElement, visibleTarget } from "../capture";
 import { crop, type Frame } from "../capture/frame";
 import type { Draft, Note, Target } from "../model";
@@ -42,6 +42,7 @@ export function Editor({
 }: Props) {
   const { note, trail, index, target } = session;
   const { title, subtitle, openedBy } = targetLabel(target);
+  const tag = target.tag ? `<${target.tag}>` : target.type;
   const [text, setText] = useState(note?.comment ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -170,7 +171,7 @@ export function Editor({
     <input
       type="text"
       aria-label="Steps to reproduce"
-      placeholder="How to reach this state (optional)"
+      placeholder="Steps to reproduce"
       value={steps}
       maxLength={500}
       onChange={(e) => setSteps(e.target.value)}
@@ -190,9 +191,33 @@ export function Editor({
         <div className="row">
           <span className="number">{note?.id ?? "+"}</span>
           <div className="target-heading">
-            <strong className="note-title" title={title}>
-              <bdi>{title}</bdi>
-            </strong>
+            <div className="note-heading">
+              <strong className="note-title" title={targetSummary(target)}>
+                <bdi>{title}</bdi>
+              </strong>
+              <select
+                className="target"
+                aria-label="Target options"
+                value={index}
+                disabled={busy}
+                onChange={(e) => {
+                  if (e.target.value !== "pick") return changeTarget(Number(e.target.value));
+                  stop.current?.();
+                  chooseTarget();
+                }}
+              >
+                {(trail.length ? trail : [target]).map((el, i) => (
+                  <option key={i} value={i}>
+                    {i === index
+                      ? tag
+                      : el instanceof Element
+                        ? `${el.localName}${el.id ? `#${el.id}` : ""}`
+                        : el.label}
+                  </option>
+                ))}
+                <option value="pick">Pick another target…</option>
+              </select>
+            </div>
             {subtitle && (
               <span className="target-context" title={subtitle}>
                 <bdi>{subtitle}</bdi>
@@ -202,56 +227,6 @@ export function Editor({
           <button aria-label="Cancel editing" title="Cancel · Esc" disabled={busy} onClick={cancel}>
             <X />
           </button>
-        </div>
-        <div className="target-tools row">
-          <button
-            className="secondary"
-            disabled={busy}
-            onClick={() => {
-              stop.current?.();
-              chooseTarget();
-            }}
-          >
-            Change target
-          </button>
-          {trail.length > 1 && (
-            <>
-              <select
-                className="target ml-auto"
-                aria-label="Element hierarchy"
-                title="Element hierarchy"
-                value={index}
-                disabled={busy}
-                onChange={(e) => changeTarget(Number(e.target.value))}
-              >
-                {trail.map((el, i) => (
-                  <option key={i} value={i}>
-                    {i === index
-                      ? title
-                      : el instanceof Element
-                        ? `${el.localName}${el.id ? `#${el.id}` : ""}`
-                        : targetLabel(el).title}
-                  </option>
-                ))}
-              </select>
-              <button
-                aria-label="Select parent element"
-                title="Parent · Alt+↑"
-                disabled={busy || index >= trail.length - 1}
-                onClick={() => changeTarget(index + 1)}
-              >
-                <ChevronUp />
-              </button>
-              <button
-                aria-label="Select child element"
-                title="Child · Alt+↓"
-                disabled={busy || !index}
-                onClick={() => changeTarget(index - 1)}
-              >
-                <ChevronDown />
-              </button>
-            </>
-          )}
         </div>
         {!rect && (
           <p role="status">
@@ -286,18 +261,17 @@ export function Editor({
             {stepsField}
           </div>
         )}
-        <details className="reference">
-          <summary>Target details</summary>
-          <p className="wrap-anywhere">
-            <bdi>{targetSummary(target)}</bdi>
-          </p>
-          {openedBy && (
-            <p className="wrap-anywhere">
-              Opened with: <bdi>{openedBy}</bdi>
-            </p>
-          )}
-          {!moment && stepsField}
-        </details>
+        {(!moment || openedBy) && (
+          <details className="reference">
+            <summary>Target details</summary>
+            {openedBy && (
+              <p className="wrap-anywhere">
+                Opened with: <bdi>{openedBy}</bdi>
+              </p>
+            )}
+            {!moment && stepsField}
+          </details>
+        )}
         <textarea
           autoFocus
           ref={input}

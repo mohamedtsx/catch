@@ -56,6 +56,12 @@ async function extension(
     await context.close();
   }
 }
+async function pickAnotherTarget(page: Page, click: (name: string) => Promise<void>) {
+  await click("Target options");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+}
+
 test("annotate a site, revisit, resolve and export only open feedback", async ({}, info) => {
   await extension(async ({ page, action, click, has: control }) => {
     const host = page.locator("[data-pinpoint-root]");
@@ -72,6 +78,11 @@ test("annotate a site, revisit, resolve and export only open feedback", async ({
     await expect.poll(() => control("Select")).toBeTruthy();
     await page.mouse.click(150, 120);
     await expect.poll(() => control("Comment")).toBeTruthy();
+    expect(await control("Change target")).toBe(false);
+    await click("Target details");
+    await click("Steps to reproduce");
+    await page.keyboard.type("Open the homepage");
+    await click("Comment");
     await page.keyboard.press("Alt+ArrowUp");
     await page.keyboard.press("Alt+ArrowDown");
     await page.keyboard.type("Reduce heading size");
@@ -93,6 +104,7 @@ test("annotate a site, revisit, resolve and export only open feedback", async ({
     await click("Save feedback");
     await expect.poll(() => control("Edit note 2")).toBeTruthy();
     await page.keyboard.press("f");
+    await expect.poll(() => control("Open the homepage")).toBe(true);
     await click("Resolve note 1");
     await expect.poll(() => control("Reopen note 1")).toBeTruthy();
     await page.screenshot({ path: info.outputPath("review.png") });
@@ -101,7 +113,7 @@ test("annotate a site, revisit, resolve and export only open feedback", async ({
     const report = await (await download).createReadStream().then((stream) => stream.toArray());
     const text = Buffer.concat(report).toString();
     expect(text).toContain("More whitespace");
-    expect(text).not.toMatch(/Reduce heading size|PRIVATE/);
+    expect(text).not.toMatch(/Reduce heading size|Open the homepage|PRIVATE/);
     await action();
     await expect(host).toHaveCount(0);
   });
@@ -216,12 +228,12 @@ test("names sheet controls in the report and retargets a missing note without lo
     expect(markdown).not.toMatch(/PRIVATE-FIELD|PRIVATE-URL/);
 
     await click("Move the sheet close button");
-    await click("Change target");
+    await pickAnotherTarget(page, click);
     await page.keyboard.press("Escape");
     await expect.poll(() => has("Comment")).toBe(true);
     await page.keyboard.press("End");
     await page.keyboard.type(" instead");
-    await click("Change target");
+    await pickAnotherTarget(page, click);
     await click("Browse page");
     await page.locator("#open").click();
     await expect(page.locator("#coupon-sheet")).toBeVisible();
@@ -344,7 +356,7 @@ test("preserve a disappearing menu through composition, resume and review", asyn
       { target: { type: "area" }, moment: { method: "freeze" } },
     ]);
     await click("Increase the padding");
-    await click("Change target");
+    await pickAnotherTarget(page, click);
     const heading = (await page.locator("h2").boundingBox())!;
     await page.mouse.click(heading.x + 70, heading.y + heading.height / 2);
     await expect.poll(() => has("Saving a new target removes the old local preview.")).toBe(true);

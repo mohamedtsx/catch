@@ -207,6 +207,7 @@ summary {
   border-radius: 8px;
 }
 .reference input[type="text"] {
+  width: 100%;
   color: inherit;
   font: inherit;
   cursor: text;
@@ -266,6 +267,9 @@ summary {
   flex: 1;
   min-width: 0;
 }
+.note-heading {
+  @apply flex items-center gap-2 w-full;
+}
 .note-title,
 .target-context {
   display: block;
@@ -277,22 +281,17 @@ summary {
 .note-title {
   max-width: min(40ch, 100%);
 }
-.target-context {
+.target-context,
+.target {
   color: var(--subtle);
   font-size: 12px;
 }
-.target-tools {
-  margin-top: 6px;
-}
-.target,
-.truncate {
-  flex: 1;
-  min-width: 0;
-  font-weight: 700;
-  font-size: 12px;
-}
-select.target {
-  appearance: none;
+.target {
+  field-sizing: content;
+  flex: none;
+  max-width: 50%;
+  white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 textarea {

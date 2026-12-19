@@ -39,10 +39,10 @@ export function targetLabel(target: Target) {
     part.kind === "main" ? "Main content" : capitalized(part.kind);
   const surfaceSubtitle =
     surface?.name ?? (surface?.openedBy && `${contextName(surface)} · ${surface.openedBy}`);
-  const subtitle =
-    location
-      .map((part) => (part === surface ? surfaceSubtitle : part.name) ?? contextName(part))
-      .join(" · ") || (role === "heading" ? "Heading" : undefined);
+  const subtitle = location
+    .map((part) => (part === surface ? surfaceSubtitle : part.name) ?? contextName(part))
+    .filter((text) => text !== title)
+    .join(" · ");
   const scope = location
     .map((part) => `${contextName(part)}${part.name ? ` “${part.name}”` : ""}`)
     .join(" → ");
