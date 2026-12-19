@@ -5,3 +5,7 @@ test-results/
 playwright-report/
 .env*
 coverage/
+.DS_Store
+*.log
+*.pem
+*.crx

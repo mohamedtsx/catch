@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose an improvement to Catch or its documentation.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe where the current workflow gets in your way. Use fictional examples.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should change?
+      description: Give an example of how you would know the improvement works.
+    validations:
+      required: true
+  - type: textarea
+    id: tradeoffs
+    attributes:
+      label: Alternatives or concerns
+      description: Mention workarounds, accessibility needs or privacy considerations.

@@ -9,6 +9,7 @@ const pkg = JSON.parse(await readFile("package.json", "utf8"));
 if (manifest.version !== pkg.version) throw new Error("Manifest version differs from package");
 await rm("dist", { recursive: true, force: true });
 await cp(`${app}/public`, "dist", { recursive: true });
+await cp("LICENSE", "dist/LICENSE");
 await mkdir("dist/icons", { recursive: true });
 const mark = `<svg width="128" height="128" xmlns="http://www.w3.org/2000/svg">
 <rect width="128" height="128" rx="32" fill="#111114"/>

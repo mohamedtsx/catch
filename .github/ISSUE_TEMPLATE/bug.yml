@@ -1,0 +1,37 @@
+name: Bug report
+description: Report unexpected behavior in Catch.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Use sample data and remove private URLs and screenshots.
+        [Report vulnerabilities privately](https://github.com/mohamedtsx/catch/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Catch version or commit, Chrome version and operating system.
+      placeholder: "0.1.2, Chrome 156, Ubuntu"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the mode, shortcuts and a minimal public or synthetic example.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include any error message and how often you can reproduce it.
+    validations:
+      required: true

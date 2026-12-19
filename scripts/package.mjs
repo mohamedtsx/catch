@@ -9,6 +9,7 @@ const files = (await readdir("dist", { recursive: true, withFileTypes: true }))
   .map((entry) => resolve(entry.parentPath, entry.name).slice(resolve("dist").length + 1))
   .sort();
 const expected = [
+  "LICENSE",
   "THIRD-PARTY.md",
   "manifest.json",
   "background.js",

@@ -1,9 +1,24 @@
 # Catch — Website Feedback for AI
 
-Select an element or draw a rectangle on a website. Leave a comment, then copy
-the open notes as Markdown for a coding assistant. Catch runs locally as a
-Manifest V3 Chrome extension. It is an independent implementation with a new
-name, icon and report format. It cannot import another extension's storage.
+Select an element or draw a rectangle on a website. Type or dictate a comment,
+then copy open notes as Markdown for your coding assistant. Freeze a dropdown or
+tooltip to keep it in view while you write.
+
+Catch is a Manifest V3 Chrome extension in development. Notes stay in your Chrome
+profile. Optional dictation may use Chrome's speech service. [Privacy details](PRIVACY.md).
+
+[Contribute](CONTRIBUTING.md) · [Report a bug or suggest a feature](https://github.com/mohamedtsx/catch/issues/new/choose) · [Report a security issue](SECURITY.md)
+
+## Build from source
+
+Use Node 24.21+ in the 24.x line and pnpm 10.34.6. From a terminal:
+
+```sh
+git clone https://github.com/mohamedtsx/catch.git
+cd catch
+pnpm install --frozen-lockfile
+pnpm build
+```
 
 ## Load in Chrome
 
@@ -68,29 +83,16 @@ access to file URLs** under extension details. Targets inside iframes and shadow
 trees are represented by their outer elements. Page changes can move pins;
 area anchors are approximate. Query and hash routes share the same path.
 
-## Build and verify
+## Contributing
 
-Use Node 24.21+ in the 24.x line, pnpm 10.34.6 and Info-ZIP `zip`.
+Start with the [contributor guide](CONTRIBUTING.md) for setup, focused tests and
+pull requests. The [project map](PROJECT.md) explains where each feature lives.
+For a small task, see [good first issues](https://github.com/mohamedtsx/catch/labels/good%20first%20issue).
 
-```sh
-pnpm install --frozen-lockfile
-pnpm package
-```
+`pnpm package` requires Info-ZIP `zip`. It builds `dist/` and writes the ZIP and
+SHA-256 checksum to `release/`. See the [publication checklist](docs/operations/release.md).
 
-`pnpm build` refreshes only `dist/`. `pnpm package` also creates the ZIP and
-SHA-256 receipt under `release/`. Generated output is ignored by Git.
-Reload the extension and refresh the active page after replacing a build.
+## License
 
-Checks run on demand, including the manual GitHub Actions workflow:
-
-```sh
-pnpm check
-pnpm test
-pnpm exec playwright install chromium
-pnpm test:e2e
-```
-
-The browser check uses the existing build and a disposable Chromium profile.
-See [project map](PROJECT.md), [Caravan](apps/extension/caravan/progress.md),
-[release evidence](docs/evidence/state-aware-2026-12-19.md) and
-[publication checklist](docs/operations/release.md).
+Catch is available under the [MIT License](LICENSE). The build includes
+third-party notices in `dist/THIRD-PARTY.md`.

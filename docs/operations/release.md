@@ -6,9 +6,10 @@ in verification reports identify unpublished local builds. Their ZIPs and
 checksums were moved to `release/archive/` before reserving `1.0.0`.
 
 1. Build from the reviewed revision with the frozen lockfile. Run the checks
-   in [README](../../README.md) and `pnpm audit`. Verify the ZIP from `release/`
+   in [Contributing](../../CONTRIBUTING.md#verify-what-changed) and `pnpm audit`. Verify the ZIP from `release/`
    using `sha256sum -c catch-0.1.2.zip.sha256`. Load the extracted folder in a
-   disposable Chrome profile. Keep the previous known-good ZIP for rollback.
+   disposable Chrome profile. Confirm `LICENSE` and `THIRD-PARTY.md` are in
+   the archive. Keep the previous known-good ZIP for rollback.
 2. Run the [microphone checklist](../engineering/voice.md), keyboard and screen
    reader review, file-access toggle and restricted-page checks in stable Chrome.
    Test the oldest supported version before asserting full Chrome 116 coverage.

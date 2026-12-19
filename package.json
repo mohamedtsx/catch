@@ -2,6 +2,8 @@
   "name": "catch-feedback",
   "version": "0.1.2",
   "private": true,
+  "license": "MIT",
+  "repository": "github:mohamedtsx/catch",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
