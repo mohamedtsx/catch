@@ -11,7 +11,7 @@ import {
 } from "./shared";
 
 export { pageFor, siteFor };
-export { json, markdown } from "./report";
+export { groupNotes, json, markdown } from "./report";
 
 // The site-wide clear has no note ID. Use the version delivered to this tab.
 let observed: { site: string; revision: number } | undefined;

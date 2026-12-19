@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Download, ExternalLink, X } from "lucide-react";
 import type { Change, Note } from "../model";
-import { json, markdown, mutate } from "../records";
+import { groupNotes, json, markdown, mutate } from "../records";
 
 function download(notes: Note[], format: "md" | "json") {
   const isJSON = format === "json";
@@ -27,15 +27,6 @@ export function Review({ notes, page, close, edit, copy, notify }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const open = notes.filter((n) => n.status === "open").length;
-  const groups = new Map<string, Note[]>();
-  for (const n of [...notes].sort(
-    (a, b) => a.url.localeCompare(b.url) || a.viewport.width - b.viewport.width || a.id - b.id,
-  )) {
-    const key = `${new URL(n.url).pathname} · ${n.viewport.width} px`;
-    const group = groups.get(key) ?? [];
-    group.push(n);
-    groups.set(key, group);
-  }
   async function update(change: Change) {
     if (busy) return;
     setBusy(true);
@@ -67,9 +58,9 @@ export function Review({ notes, page, close, edit, copy, notify }: Props) {
         {!notes.length && (
           <p>No notes on this site yet. Select an element or draw an area to add one.</p>
         )}
-        {[...groups].map(([key, group]) => (
+        {groupNotes(notes).map(([key, group]) => (
           <div key={key}>
-            <h3>{key}</h3>
+            <h3>{key.slice(location.origin === "null" ? 7 : location.origin.length)}</h3>
             {group.map((n) => {
               const resolved = n.status === "resolved";
               return (

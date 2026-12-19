@@ -29,7 +29,7 @@ const status = v.picklist(["open", "resolved"]);
 const coordinate = v.pipe(v.number(), v.finite());
 const dimension = v.pipe(coordinate, v.minValue(0));
 const metadata = v.pipe(v.string(), v.maxLength(4096));
-const draft = v.strictObject({
+export const draft = v.strictObject({
   url: v.pipe(v.string(), v.url(), v.transform(pageFor), v.maxLength(16_384)),
   comment: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(10_000)),
   viewport: v.strictObject({ width: positive, height: positive }),

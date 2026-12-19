@@ -124,7 +124,7 @@ it("groups open notes, quotes untrusted content, and exports sanitized JSON incl
     { ...note, id: 4, comment: "```\r# Fake heading" },
   ];
   const report = markdown(notes);
-  expect(report.match(/Note #\d+/g)).toEqual(["Note #1", "Note #4", "Note #3"]);
+  expect(report.match(/Note #\d+/g)).toEqual(["Note #3", "Note #1", "Note #4"]);
   for (const text of ["400 × 900", "Hero", "main", "940", "    # Fake heading"])
     expect(report).toContain(text);
   expect(report + json(notes)).not.toMatch(/alice|secret|token|private/);

@@ -153,6 +153,7 @@ export function Editor({ session, view, prefs, cancel, save, remove }: Props) {
           ref={input}
           rows={Math.min(6, Math.max(2, text.split("\n").length))}
           aria-label="Comment"
+          maxLength={10000}
           placeholder="What would you change?"
           value={text}
           disabled={busy}
