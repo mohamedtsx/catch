@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Download, ExternalLink, X } from "lucide-react";
 import type { Change, Note } from "../model";
-import { groupNotes, json, markdown, mutate } from "../records";
+import { groupNotes, json, markdown, mutate, siteFor } from "./index";
 
 function download(notes: Note[], format: "md" | "json") {
   const isJSON = format === "json";
@@ -23,7 +23,8 @@ type Props = {
   notify: (message: string) => void;
 };
 export function Review({ notes, page, close, edit, copy, notify }: Props) {
-  const [confirm, setConfirm] = useState(false);
+  const [pendingClear, setPendingClear] = useState<Note[] | null>(null);
+  const confirm = pendingClear === notes;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const open = notes.filter((n) => n.status === "open").length;
@@ -33,7 +34,7 @@ export function Review({ notes, page, close, edit, copy, notify }: Props) {
     setError("");
     try {
       await mutate(change);
-      setConfirm(false);
+      setPendingClear(null);
       if (change.type === "clear") notify("Site feedback cleared.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't update notes. Please retry.");
@@ -60,7 +61,7 @@ export function Review({ notes, page, close, edit, copy, notify }: Props) {
         )}
         {groupNotes(notes).map(([key, group]) => (
           <div key={key}>
-            <h3>{key.slice(location.origin === "null" ? 7 : location.origin.length)}</h3>
+            <h3>{key.slice(siteFor(page).length)}</h3>
             {group.map((n) => {
               const resolved = n.status === "resolved";
               return (
@@ -96,7 +97,8 @@ export function Review({ notes, page, close, edit, copy, notify }: Props) {
                   <details>
                     <summary>Technical details</summary>
                     <code>
-                      {n.target.selector ?? "Area selection"}
+                      {n.target.selector ??
+                        (n.target.type === "area" ? "Area selection" : "Selector unavailable")}
                       {"\n"}
                       {n.viewport.width} × {n.viewport.height}px{"\n"}
                       {Object.entries(n.target.rect)
@@ -132,7 +134,7 @@ export function Review({ notes, page, close, edit, copy, notify }: Props) {
         {notes.length > 0 && (
           <details
             onToggle={(e) => {
-              if (!e.currentTarget.open) setConfirm(false);
+              if (!e.currentTarget.open) setPendingClear(null);
             }}
           >
             <summary>More options</summary>
@@ -147,11 +149,11 @@ export function Review({ notes, page, close, edit, copy, notify }: Props) {
               <button
                 className="danger"
                 disabled={busy}
-                onClick={() => (confirm ? void update({ type: "clear" }) : setConfirm(true))}
+                onClick={() => (confirm ? void update({ type: "clear" }) : setPendingClear(notes))}
               >
                 {confirm ? "Delete all notes" : "Clear site feedback…"}
               </button>
-              {confirm && <button onClick={() => setConfirm(false)}>Cancel</button>}
+              {confirm && <button onClick={() => setPendingClear(null)}>Cancel</button>}
             </div>
           </details>
         )}

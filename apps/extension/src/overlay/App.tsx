@@ -4,10 +4,10 @@ import { Hand, List, MousePointer2, Settings2, SquareDashed, X } from "lucide-re
 import { hierarchy, locate } from "../capture";
 import { markdown, mutate, pageFor, watchNotes } from "../records";
 import type { Note } from "../model";
-import { Editor, type Preferences, type Session } from "./Editor";
-import { displayBounds, Pin, Selection, type Mode, type View } from "./Selection";
-import { Review } from "./Review";
-import { Options } from "./Options";
+import { Editor, type Session } from "./Editor";
+import { displayBounds, Pin, Selection, type Mode, type View } from "../capture/Selection";
+import { Review } from "../records/Review";
+import { Options, type Preferences } from "../voice/Options";
 
 function measure(): View {
   return {
@@ -112,7 +112,7 @@ export function App({ close }: { close: () => void }) {
       location.assign(note.url);
       return;
     }
-    const el = note.target.type === "element" ? locate(note.target) : null;
+    const el = locate(note.target);
     const rect = displayBounds(note.target);
     if (rect.y < view.y || rect.y > view.y + view.height - 120)
       window.scrollTo({ top: Math.max(0, rect.y - 100), behavior: "instant" });
@@ -203,7 +203,7 @@ export function App({ close }: { close: () => void }) {
           }}
         />
       )}
-      <div className="dock">
+      <div className="dock fixed flex flex-col items-center gap-2">
         <div className="notice" role="status">
           {failed ||
             toast ||
@@ -213,13 +213,12 @@ export function App({ close }: { close: () => void }) {
                 : "Click an element to annotate  ·  ↑ Parent  ↓ Child"
               : "")}
         </div>
-        <nav aria-label="Pinpoint feedback" className="toolbar">
+        <nav aria-label="Pinpoint feedback" className="toolbar" inert={!!session}>
           {modes.map(([name, Icon, key]) => (
             <button
               key={name}
               aria-label={name}
               aria-pressed={mode === name}
-              disabled={!!session}
               title={`${name} · ${key}`}
               onClick={() => choose(name)}
             >
@@ -230,7 +229,6 @@ export function App({ close }: { close: () => void }) {
           <span className="separator" />
           <button
             aria-label="Feedback options"
-            disabled={!!session}
             title="Settings and keyboard shortcuts"
             onClick={() => setPanel("options")}
           >
@@ -238,7 +236,6 @@ export function App({ close }: { close: () => void }) {
           </button>
           <button
             aria-label="Review feedback"
-            disabled={!!session}
             title="Review feedback · F"
             aria-expanded={panel === "review"}
             onClick={review}
@@ -248,18 +245,12 @@ export function App({ close }: { close: () => void }) {
           </button>
           <button
             className="primary"
-            disabled={!!session}
             title="Copy open feedback as Markdown"
             onClick={() => void copy()}
           >
             Copy AI
           </button>
-          <button
-            aria-label="Close feedback"
-            title="Close feedback"
-            disabled={!!session}
-            onClick={close}
-          >
+          <button aria-label="Close feedback" title="Close feedback" onClick={close}>
             <X />
           </button>
         </nav>

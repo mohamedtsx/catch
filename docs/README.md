@@ -2,8 +2,10 @@
 
 Adapted from Gamila `0d2db50e`: map → affected requirement → slice contract →
 implementation → risk-based checks → dated evidence. No runtime dependency on Gamila.
-Each slice exports from `apps/extension/src/<slice>/index.ts`; import shared
-types from `../model`. No cross-slice imports. Implementations own their tests.
+Each slice exports behavior from `apps/extension/src/<slice>/index.ts` and
+owns its UI and focused tests. `overlay` composes their public entry points.
+`model.ts` derives shared types from the Valibot schema; feature internals
+stay private. [Caravan handoff](../apps/extension/caravan/progress.md).
 
 - **capture** (P2): `candidate(element: Element): Element`, `hierarchy(element: Element): Element[]`
   (starts at element), `describeElement(element: Element): Target`, `describeArea(rect: Rect): Target`,

@@ -9,14 +9,15 @@ const files = (await readdir("dist", { recursive: true, withFileTypes: true }))
   .map((entry) => resolve(entry.parentPath, entry.name).slice(resolve("dist").length + 1))
   .sort();
 const expected = [
+  "THIRD-PARTY.md",
   "manifest.json",
   "background.js",
   "content.js",
   "voice.html",
   "voice.js",
+  "voice.css",
   ...Object.values(manifest.icons),
 ];
-if (files.includes("voice.css")) expected.push("voice.css");
 if (JSON.stringify(files) !== JSON.stringify(expected.sort()))
   throw new Error(`Unexpected release contents: ${files.join(", ")}`);
 const out = `pinpoint-${manifest.version}.zip`;

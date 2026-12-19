@@ -29,6 +29,14 @@ for (const [name, path] of Object.entries({
     publicDir: false,
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
     build: {
+      license: name === "content" && { fileName: "THIRD-PARTY.md" },
+      rolldownOptions: {
+        onLog(level, log, handler) {
+          // These are browser-only entry points; no React Server Components boundary.
+          if (log.code === "MODULE_LEVEL_DIRECTIVE" && log.message.includes("use client")) return;
+          handler(level, log);
+        },
+      },
       target: "chrome116",
       emptyOutDir: false,
       lib: {

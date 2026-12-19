@@ -4,9 +4,10 @@ import { registerVoice } from "./voice/worker";
 registerRecords();
 registerVoice();
 
-chrome.action.onClicked.addListener(async ({ id: tabId }) => {
+chrome.action.onClicked.addListener(async ({ id: tabId, url }) => {
   if (tabId === undefined) return;
   try {
+    if (!url || !/^(https?|file):\/\//.test(url)) throw new Error("Unsupported page");
     await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
     await chrome.action.setBadgeText({ tabId, text: "" });
     await chrome.action.setTitle({ tabId, title: "Toggle Pinpoint feedback" });

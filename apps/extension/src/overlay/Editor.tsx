@@ -5,10 +5,10 @@ import { ArrowUp, ChevronDown, ChevronUp, Mic, Square, Trash2, X } from "lucide-
 import { describeElement } from "../capture";
 import type { Draft, Note } from "../model";
 import { startVoice } from "../voice";
-import { displayBounds, Outline, type Pick, type View } from "./Selection";
+import { displayBounds, Outline, type Pick, type View } from "../capture/Selection";
+import type { Preferences } from "../voice/Options";
 
 export type Session = Pick & { note?: Note; url: string; viewport: Draft["viewport"] };
-export type Preferences = { voice: boolean; auto: boolean };
 type Props = {
   session: Session;
   view: View;
@@ -102,6 +102,7 @@ export function Editor({ session, view, prefs, cancel, save, remove }: Props) {
   );
   return (
     <>
+      <div className="fixed inset-0 pointer-events-auto" />
       <Outline rect={rect} view={view} />
       <div className="panel editor" role="dialog" aria-label="Feedback editor" ref={panel}>
         <div className="row">
@@ -153,7 +154,6 @@ export function Editor({ session, view, prefs, cancel, save, remove }: Props) {
           ref={input}
           rows={Math.min(6, Math.max(2, text.split("\n").length))}
           aria-label="Comment"
-          maxLength={10000}
           placeholder="What would you change?"
           value={text}
           disabled={busy}
@@ -199,9 +199,9 @@ export function Editor({ session, view, prefs, cancel, save, remove }: Props) {
               {confirmDelete ? "Confirm delete" : ""}
             </button>
           )}
-          <span className="push" />
+          <span className="flex-1" />
           <button
-            className="primary round"
+            className="primary size-8 p-0!"
             disabled={busy}
             aria-label="Save feedback"
             title="Save · Enter"

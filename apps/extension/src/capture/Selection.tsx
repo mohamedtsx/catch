@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { bounds, candidate, describeArea, describeElement, hierarchy, locate } from "../capture";
+import { bounds, candidate, describeArea, describeElement, hierarchy, locate } from "./index";
 import type { Note, Rect, Target } from "../model";
 
 export type Mode = "Select" | "Area" | "Browse";
@@ -17,7 +17,7 @@ function rectangle(a: Point, b: Point): Rect {
   };
 }
 export function displayBounds(target: Target) {
-  const el = target.type === "element" ? locate(target) : null;
+  const el = locate(target);
   return el ? bounds(el) : target.rect;
 }
 export function Outline({ rect, view }: { rect: Rect; view: View }) {

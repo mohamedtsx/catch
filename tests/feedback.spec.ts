@@ -16,12 +16,17 @@ test("annotate a site, revisit, resolve and export only open feedback", async ({
   try {
     const browser = await context.browser()!.newBrowserCDPSession();
     const { id } = await browser.send("Extensions.loadUnpacked", { path: resolve("dist") });
+    // loadUnpacked resolves before a fresh profile has registered the action listener.
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+    await expect
+      .poll(() => worker.evaluate(() => chrome.action.onClicked.hasListeners()))
+      .toBe(true);
     const client = await context.newCDPSession(page);
     const action = async () => {
-      const {
-        targetInfo: { targetId },
-      } = await client.send("Target.getTargetInfo");
-      await browser.send("Extensions.triggerAction", { id, targetId });
+      const { targetInfos } = await browser.send("Target.getTargets", {
+        filter: [{ type: "tab" }],
+      });
+      await browser.send("Extensions.triggerAction", { id, targetId: targetInfos[0]!.targetId });
     };
     const ax = async () => (await client.send("Accessibility.getFullAXTree")).nodes;
     const control = async (name: string) =>

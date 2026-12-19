@@ -1,5 +1,8 @@
 @import "tailwindcss/utilities.css" source(none);
-@source "./*.tsx";
+@source "../**/*.tsx";
+@theme inline {
+  --spacing: 4px;
+}
 
 .shell {
   all: initial;
@@ -128,7 +131,6 @@ summary {
 .plane,
 .outline,
 .pin,
-.dock,
 .panel {
   position: fixed;
 }
@@ -152,14 +154,15 @@ summary {
   min-height: 25px;
 }
 .dock {
-  @apply flex flex-col items-center;
   inset: auto 0 18px;
-  gap: 8px;
 }
 .toolbar {
   padding: 7px;
   border-radius: 99px;
   gap: 3px;
+}
+.toolbar[inert] {
+  opacity: 0.65;
 }
 .toolbar button {
   min-height: 38px;
@@ -224,14 +227,6 @@ footer,
 .settings details {
   border-top: 1px solid var(--line);
   padding-top: 8px;
-}
-.round {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-}
-.push {
-  flex: 1;
 }
 .danger,
 [role="alert"] {

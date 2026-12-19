@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { Keyboard, Mic, X } from "lucide-react";
-import type { Preferences } from "./Editor";
+export type Preferences = { voice: boolean; auto: boolean };
 
 type Props = { prefs: Preferences; change: (value: Preferences) => void; close: () => void };
 export function Options({ prefs, change, close }: Props) {
