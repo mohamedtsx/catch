@@ -1,4 +1,4 @@
-# Pinpoint tasks
+# Catch tasks
 
 | ID | Owner / branch | Outcome and exit gate | State |
 | --- | --- | --- | --- |
@@ -12,5 +12,6 @@
 | TASK-008 | capture / feat/frozen-targets | P7 preserve visible DOM targets without consulting changed layout | done · `bd8273d` |
 | TASK-009 | records / feat/moment-review | P8–9 contextual review, image omission and storage validation | done · `193f6f2` |
 | TASK-010 | lead / chore/prerelease-0.1.2 | P6 reset unpublished version to 0.1.2 and reserve 1.0.0 for production | done · ZIP, unpacked reload and 3 Chromium scenarios passed |
+| TASK-011 | lead / chore/catch-name | Rename Pinpoint to Catch while retaining existing storage keys | done · packaged manifest, checksum, 19 unit tests and 3 Chromium scenarios passed |
 
-See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-011.
+See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-012.

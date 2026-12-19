@@ -12,7 +12,7 @@ chrome.action.onClicked.addListener(async ({ id: tabId, url }) => {
     if (!url || !/^(https?|file):\/\//.test(url)) throw new Error("Unsupported page");
     await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
     await chrome.action.setBadgeText({ tabId, text: "" });
-    await chrome.action.setTitle({ tabId, title: "Toggle Pinpoint feedback" });
+    await chrome.action.setTitle({ tabId, title: "Toggle Catch feedback" });
   } catch {
     // Chrome blocks protected surfaces, including the Web Store and internal pages.
     await Promise.allSettled([
@@ -20,7 +20,7 @@ chrome.action.onClicked.addListener(async ({ id: tabId, url }) => {
       chrome.action.setBadgeBackgroundColor({ tabId, color: "#ad004b" }),
       chrome.action.setTitle({
         tabId,
-        title: "Pinpoint can't run here. Try a web page or allow file access.",
+        title: "Catch can't run here. Try a web page or allow file access.",
       }),
     ]);
   }

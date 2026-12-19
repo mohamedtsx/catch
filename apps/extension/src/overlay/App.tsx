@@ -319,7 +319,7 @@ export function App({ close }: { close: () => void }) {
           </div>
         )}
         {!(session && frame) && (
-          <nav aria-label="Pinpoint feedback" className="toolbar" inert={!!session || pending}>
+          <nav aria-label="Catch feedback" className="toolbar" inert={!!session || pending}>
             {modes
               .filter(([name]) => !frame || name !== "Browse")
               .map(([name, Icon, key]) => (

@@ -1,4 +1,4 @@
-# Pinpoint Caravan
+# Catch Caravan
 
 The coordinator owns this directory, the shared model, integration and release.
 Start with [progress](progress.md), [decisions](threads.md) and the assigned

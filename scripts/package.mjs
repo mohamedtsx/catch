@@ -20,7 +20,7 @@ const expected = [
 ];
 if (JSON.stringify(files) !== JSON.stringify(expected.sort()))
   throw new Error(`Unexpected release contents: ${files.join(", ")}`);
-const out = `pinpoint-${manifest.version}.zip`;
+const out = `${manifest.short_name.toLowerCase()}-${manifest.version}.zip`;
 await mkdir("release", { recursive: true });
 await rm(`release/${out}`, { force: true });
 for (const file of files) await utimes(`dist/${file}`, 946684800, 946684800);

@@ -1,7 +1,7 @@
-# Pinpoint — Website Feedback for AI
+# Catch — Website Feedback for AI
 
 Select an element or draw a rectangle on a website. Leave a comment, then copy
-the open notes as Markdown for a coding assistant. Pinpoint runs locally as a
+the open notes as Markdown for a coding assistant. Catch runs locally as a
 Manifest V3 Chrome extension. It is an independent implementation with a new
 name, icon and report format. It cannot import another extension's storage.
 
@@ -9,9 +9,9 @@ name, icon and report format. It cannot import another extension's storage.
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Choose **Load unpacked** and select the `dist/` folder. If you have only
-   `release/pinpoint-0.1.2.zip`, extract it first and select the folder containing
+   `release/catch-0.1.2.zip`, extract it first and select the folder containing
    `manifest.json`.
-3. Open a normal web page and click Pinpoint in the Extensions menu. Pin it for
+3. Open a normal web page and click Catch in the Extensions menu. Pin it for
    quick access. The suggested shortcut is **Alt+Shift+F**; Chrome may reserve
    it or leave it unassigned. Check `chrome://extensions/shortcuts`.
 
@@ -22,7 +22,7 @@ name, icon and report format. It cannot import another extension's storage.
 - Type a comment. **Enter** saves, **Shift+Enter** adds a line, **Esc** cancels.
   Click a numbered pin to edit or delete. Unsaved text is lost on navigation,
   extension toggle or reload. Save before leaving.
-- **B** lets the page handle clicks. After a full navigation, click Pinpoint again.
+- **B** lets the page handle clicks. After a full navigation, click Catch again.
   **F** reviews notes for the site. Pins match the page path and original width
   within 3 CSS pixels. Review includes other widths and resolved notes.
 - **Copy AI** and **Markdown** include open notes. Use Markdown download if

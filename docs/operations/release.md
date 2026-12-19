@@ -7,7 +7,7 @@ checksums were moved to `release/archive/` before reserving `1.0.0`.
 
 1. Build from the reviewed revision with the frozen lockfile. Run the checks
    in [README](../../README.md) and `pnpm audit`. Verify the ZIP from `release/`
-   using `sha256sum -c pinpoint-0.1.2.zip.sha256`. Load the extracted folder in a
+   using `sha256sum -c catch-0.1.2.zip.sha256`. Load the extracted folder in a
    disposable Chrome profile. Keep the previous known-good ZIP for rollback.
 2. Run the [microphone checklist](../engineering/voice.md), keyboard and screen
    reader review, file-access toggle and restricted-page checks in stable Chrome.

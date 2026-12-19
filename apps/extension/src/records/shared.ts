@@ -7,7 +7,7 @@ export const keyFor = (site: string) => `pinpoint:records:v1:${site}`;
 function page(href: string) {
   const url = new URL(href);
   if (!["https:", "http:", "file:"].includes(url.protocol)) {
-    throw new TypeError("Pinpoint supports web pages and local files only.");
+    throw new TypeError("Catch supports web pages and local files only.");
   }
   return url;
 }

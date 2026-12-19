@@ -1,4 +1,4 @@
-# Pinpoint product contract
+# Catch product contract
 
 Source: [Simple Website Feedback for AI 0.2.15](https://chromewebstore.google.com/detail/simple-website-feedback-f/cgeajecccmagkoodakhlibgnghpdcjeo).
 Reimplement observed workflows with independent branding and assets.

@@ -74,7 +74,7 @@ export function Options({ prefs, change, close }: Props) {
           </div>
         ))}
       </details>
-      <small>Pinpoint · Website feedback</small>
+      <small>Catch · Website feedback</small>
     </dialog>
   );
 }

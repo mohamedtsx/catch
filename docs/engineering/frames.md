@@ -1,8 +1,8 @@
 # Quick capture and Freeze · P7–9
 
-`capture/frame.tsx` listens in Browse while Pinpoint is active and panels are
+`capture/frame.tsx` listens in Browse while Catch is active and panels are
 closed. Require a trusted command. Capture the target trail or hit map before
-moving focus. Remove Pinpoint controls and pins from the rendered capture for
+moving focus. Remove Catch controls and pins from the rendered capture for
 two animation frames. Reject changes to URL, scroll or viewport during capture.
 `capture/worker.ts` authorizes the extension's top-level HTTP(S)/file sender.
 `captureVisibleTab` takes a window ID. Check the active tab and URL on both

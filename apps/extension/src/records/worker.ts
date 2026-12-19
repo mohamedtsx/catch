@@ -2,7 +2,7 @@ import * as v from "valibot";
 import { channel, counter, keyFor, pageFor, readError, readSite, request, siteFor } from "./shared";
 
 const conflict = "These notes changed in another tab. Review the latest notes and try again.";
-const wrongPage = "The page changed. Reopen Pinpoint on the original page and try again.";
+const wrongPage = "The page changed. Reopen Catch on the original page and try again.";
 
 async function write(message: unknown, sender: chrome.runtime.MessageSender) {
   const parsed = v.safeParse(request, message);
@@ -12,7 +12,7 @@ async function write(message: unknown, sender: chrome.runtime.MessageSender) {
     if (invalid("comment")) return "Enter a comment between 1 and 10,000 characters.";
     if (invalid("steps")) return "Keep steps to 500 characters or fewer.";
     if (invalid("preview")) return "Invalid or oversized preview. Uncheck it and try again.";
-    return "Invalid note or page details. Try a smaller selection or reopen Pinpoint.";
+    return "Invalid note or page details. Try a smaller selection or reopen Catch.";
   }
   const { site, change } = parsed.output;
   const { tab, url } = sender;

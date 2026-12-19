@@ -10,7 +10,7 @@ function download(notes: Note[], format: "md" | "json") {
   });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = `pinpoint-${location.hostname || "files"}.${format}`;
+  link.download = `catch-${location.hostname || "files"}.${format}`;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
@@ -73,7 +73,7 @@ export function Review({ notes, page, available, close, edit, copy, notify }: Pr
                     <button
                       className="note"
                       onClick={() => edit(n)}
-                      title={n.url !== page ? "Open page, then activate Pinpoint" : "Edit feedback"}
+                      title={n.url !== page ? "Open page, then activate Catch" : "Edit feedback"}
                     >
                       <strong>
                         {moment && n.target.excerpt ? n.target.excerpt : n.target.label}{" "}

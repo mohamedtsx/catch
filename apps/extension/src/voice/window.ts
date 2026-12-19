@@ -24,7 +24,7 @@ const title = document.querySelector("h1")!;
 const start = document.querySelector<HTMLButtonElement>("#start")!;
 const stop = document.querySelector<HTMLButtonElement>("#stop")!;
 const port = chrome.runtime.connect({ name: POPUP });
-const denied = "Microphone access blocked. Allow access for Pinpoint or continue typing.";
+const denied = "Microphone access blocked. Allow access for Catch or continue typing.";
 const unavailable = "Dictation unavailable in this browser. Continue typing.";
 const noMic = "No microphone available. Check your input device or continue typing.";
 const errors: Partial<Record<SpeechRecognitionErrorCode, string>> = {
@@ -77,7 +77,7 @@ async function begin(requestAccess: boolean) {
   if (!Recognition || ended) return;
   start.hidden = true;
   if (requestAccess) {
-    status("Allow microphone access", "Allow microphone access in the Pinpoint window.");
+    status("Allow microphone access", "Allow microphone access in the Catch window.");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       // Recognition owns its own capture. Release even if cancelled during the prompt.
@@ -130,7 +130,7 @@ async function ready() {
   if (ended) return;
   if (permission?.state === "denied") return finish(denied);
   if (permission?.state === "granted") return begin(false);
-  status("Start dictation", "Choose Start listening in the Pinpoint window.");
+  status("Start dictation", "Choose Start listening in the Catch window.");
   start.hidden = false;
   start.addEventListener("click", () => void begin(true), { once: true });
   start.focus();
