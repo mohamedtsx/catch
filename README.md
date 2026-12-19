@@ -9,7 +9,7 @@ name, icon and report format. It cannot import another extension's storage.
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Choose **Load unpacked** and select the `dist/` folder. If you have only
-   `release/pinpoint-1.0.0.zip`, extract it first and select the folder containing
+   `release/pinpoint-1.1.0.zip`, extract it first and select the folder containing
    `manifest.json`.
 3. Open a normal web page and click Pinpoint in the Extensions menu. Pin it for
    quick access. The suggested shortcut is **Alt+Shift+F**; Chrome may reserve
@@ -31,6 +31,37 @@ name, icon and report format. It cannot import another extension's storage.
 - **Feedback options → Voice** enables the labeled Dictate button and optional
   automatic start. The separate microphone window asks before first use.
   Use **Stop listening** there to finish the last phrase before saving.
+
+### Comment on a dropdown, tooltip or other temporary state
+
+Press **B** to browse, open the menu, and keep the pointer over the item.
+Choose one of these commands while the item is still visible:
+
+- **Alt+Shift+Q** captures the hovered or keyboard-focused element and opens
+  the editor. Save or cancel to return to Browse.
+- **Alt+Shift+Z** freezes the visible tab. Select an element or press **A**
+  and draw an area. In frozen Select, **← / →** cycles through elements and
+  **Enter** opens a note. Save several notes on the same picture. **Esc** cancels
+  the current draft; **Resume** or **Esc** outside the editor returns to Browse.
+  The Freeze button in Browse also works when moving the pointer is safe.
+
+Both commands take a temporary screenshot, which can include sensitive text.
+Check the outlined target before saving. Add steps such as “Account → Settings”
+to help someone reproduce it. To keep the displayed image, check **Keep this
+crop locally**. Leave it unchecked for a text-only note. The steps are shared
+in reports; images stay in this Chrome profile. For no screenshot at all,
+use ordinary Select or Area outside Freeze.
+
+Press **F** to review after resuming. **Preview** shows a saved crop even when
+the original element has gone. Edit the note, uncheck the crop and save to
+remove it. Missing or changed elements have no fallback pin. Frozen areas
+are only pinned on their original frame. When a matching element becomes
+visible again, its pin in Browse lets clicks pass through to the website.
+
+Freeze captures one visible viewport. The website continues running; a full
+navigation ends the session. Rapid animations may change during capture.
+If an element cannot be identified, use Area. Retry after a moment if Chrome
+limits captures, and keep the tab active and the viewport still while capturing.
 
 Chrome blocks the Web Store and internal pages. Local files require **Allow
 access to file URLs** under extension details. Targets inside iframes and shadow
@@ -61,5 +92,5 @@ pnpm test:e2e
 
 The browser check uses the existing build and a disposable Chromium profile.
 See [project map](PROJECT.md), [Caravan](apps/extension/caravan/progress.md),
-[release evidence](docs/evidence/release-2026-12-19.md) and
+[release evidence](docs/evidence/state-aware-2026-12-19.md) and
 [publication checklist](docs/operations/release.md).

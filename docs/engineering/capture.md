@@ -38,8 +38,10 @@ up to 32 targets, then verified IDs still work. Centers and rectangular bounds
 approximate partial overlap and clipping. Large or deeply scrolled pages may
 have incomplete coverage; area notes work even without selectors.
 
-Use `visibleTarget` for live pins and suppress the pin on `null`. It checks
-visibility, size, label, context and excerpt after `locate`. Changed text can
+Before the walk, prioritize the hovered element for capture and keyboard
+traversal. Pointer hits still prefer its children. Use `visibleTarget` for live
+pins and suppress the pin on `null`. It checks visibility, size, center hit
+inside the viewport, label, context and excerpt after `locate`. Changed text can
 suppress a valid pin; replacements identical in all saved fields are
 indistinguishable across reloads.
 

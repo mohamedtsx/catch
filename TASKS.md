@@ -8,9 +8,8 @@
 | TASK-004 | voice / feat/voice | P5 dictation lifecycle, recovery and tests | done · `9fb2f61`, 6 simulated tests; live speech gate remains |
 | TASK-005 | lead / main | P6 integrated Chromium workflows and local package checks | done · [evidence](docs/evidence/release-2026-12-19.md) |
 | TASK-006 | owner / release | Live microphone, Chrome compatibility, accessibility and [publication gates](docs/operations/release.md) | planned · no submission authorized |
-| TASK-007 | lead / feat/state-aware | Validate transient UI interference; implement quick capture, frozen annotation and contextual review; verify release | in progress |
-
-| TASK-008 | capture / feat/frozen-targets | P7 preserve visible DOM targets without consulting changed layout | in progress |
-| TASK-009 | records / feat/moment-review | P8–9 contextual review, image omission and storage validation | in progress |
+| TASK-007 | lead / feat/state-aware | Validate transient UI interference; implement quick capture, frozen annotation and contextual review; verify release | done locally · `2dc81f2` · [evidence](docs/evidence/state-aware-2026-12-19.md) |
+| TASK-008 | capture / feat/frozen-targets | P7 preserve visible DOM targets without consulting changed layout | done · `bd8273d` |
+| TASK-009 | records / feat/moment-review | P8–9 contextual review, image omission and storage validation | done · `193f6f2` |
 
 See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-010.

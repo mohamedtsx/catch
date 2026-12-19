@@ -12,6 +12,22 @@ and fragments. Common editable fields are excluded from excerpts. Paths, class
 names and surrounding text can still contain personal information. Pages can
 observe keyboard events. Avoid secrets and untrusted pages.
 
+**Screenshots.** Only Quick capture and Freeze in Browse request a picture of
+the visible tab. Ordinary Select and Area outside Freeze do not. The image can
+include private messages, entered values, account details and embedded content
+even when that information is excluded from text excerpts. There is no automatic
+redaction. Close sensitive content before capture. Freeze also collects temporary
+element descriptions and positions for selection.
+
+Pinpoint keeps the full view in memory until you finish Quick capture, resume
+browsing, close the extension or leave the page. **Keep this crop locally** is
+off for each new note. If selected, the displayed JPEG (up to 560 × 320 pixels)
+is stored with the note. For large targets this can include most or all of the
+viewport at reduced size. Edit the note, uncheck the option and save to remove
+the image. Deleting or clearing notes removes their previews too. Pinpoint excludes
+images from Copy AI, Markdown and JSON. Capture method, time and any reproduction
+steps are part of the text reports.
+
 Notes are grouped by origin. Local files share one group and can reveal local
 file paths. Notes remain until you delete them or remove the extension. Resolving
 a note only changes its status. Delete a note in the editor or use **Review →

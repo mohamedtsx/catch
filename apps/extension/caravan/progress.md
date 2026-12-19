@@ -14,3 +14,12 @@ All three worktrees were clean at handoff. The lead consolidated types and
 grouping in `d363219` and colocated UI in `4eb0544`. Continue from main, not
 the individual delivery branches. [Verification](../../../docs/evidence/release-2026-12-19.md)
 is local. Owner acceptance and store publication remain open.
+
+## Pinpoint 1.1 · State-aware annotation
+
+The lead reproduced hover and focus loss on 1.0.0 and recorded the
+[P7–9 assignments](slices/02-state-aware.md) in `724485b`. Both worktrees were
+clean at handoff. `feat/moment-review` (`193f6f2`) merged at `ff89efe`;
+`feat/frozen-targets` (`bd8273d`) merged at `93e90ba`. The lead integrated
+the frame handler, keyboard selection, UI and browser tests in `2dc81f2`.
+[Local evidence and outstanding gates](../../../docs/evidence/state-aware-2026-12-19.md).

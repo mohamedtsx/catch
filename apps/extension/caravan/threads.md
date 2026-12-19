@@ -16,3 +16,12 @@
   [Redact](https://tanstack.com/redact/latest/docs/overview). React state and
   Chrome change events cover this single overlay. A different rendering runtime
   would need new compatibility checks. Keep Gamila's React runtime.
+- P7–9 supersede the original screenshot deferral for explicit commands in
+  Browse. Use Chrome's visible-tab capture with the existing `activeTab` grant.
+  Reconstructing the page with a DOM-to-image library introduces differences
+  for embedded resources, canvas and current styles. A screenshot plus a
+  bounded hit map preserves visual evidence after the page changes.
+- No automated interaction replay, inferred trigger or permanent Freeze mode.
+  A guessed interaction could trigger an unintended site action. Keep user
+  instructions in reproduction steps and show unavailable targets in Review.
+  [Capture and privacy boundaries](../../../docs/engineering/frames.md).

@@ -7,7 +7,9 @@ owns its UI and focused tests. `overlay` composes their public entry points.
 `model.ts` derives shared types from the Valibot schema; feature internals
 stay private. [Caravan handoff](../apps/extension/caravan/progress.md).
 
-P7–9: [state-aware slice and interfaces](../apps/extension/caravan/slices/02-state-aware.md).
+P7–9: [state-aware slice and interfaces](../apps/extension/caravan/slices/02-state-aware.md),
+[frame lifecycle](engineering/frames.md), [target matching](engineering/capture.md)
+and [records](engineering/records.md).
 
 - **capture** (P2): `candidate(element: Element): Element`, `hierarchy(element: Element): Element[]`
   (starts at element), `describeElement(element: Element): Target`, `describeArea(rect: Rect): Target`,
@@ -26,5 +28,6 @@ P7–9: [state-aware slice and interfaces](../apps/extension/caravan/slices/02-s
   as `voice.js` loaded by `voice.html` (agent owns `apps/extension/public/voice.html`
   and optional `voice.css` there). No extra manifest permissions. Lead owns settings.
 - **lead**: toolbar, editor, review, settings, alerts and interaction lifecycle,
-  clipboard/download, manifest + build + CI. `background.ts` registers both workers.
+  clipboard/download, manifest + build + CI. `background.ts` registers the records,
+  voice and frame handlers.
   Shadow DOM, React and local bundled styles. Permissions: activeTab, scripting, storage.

@@ -1,0 +1,33 @@
+# Quick capture and Freeze · P7–9
+
+`capture/frame.tsx` listens in Browse while Pinpoint is active and panels are
+closed. Require a trusted command. Capture the target trail or hit map before
+moving focus. Remove Pinpoint controls and pins from the rendered capture for
+two animation frames. Reject changes to URL, scroll or viewport during capture.
+`capture/worker.ts` authorizes the extension's top-level HTTP(S)/file sender.
+`captureVisibleTab` takes a window ID. Check the active tab and URL on both
+sides of the call and discard the image on any activation in that window.
+Missing permission, tab switches and Chrome rate limits leave Browse usable.
+
+The in-memory PNG is painted in the original CSS viewport on a modal canvas.
+The page can continue to run. DOM inspection and Chrome's screenshot are
+separate operations; a fast transition can change pixels between them. The
+outline and crop show what will be saved. Use Area for a questionable match.
+Fresh notes in Freeze share a timestamp. Only pins from that frame are shown
+until Resume. Saving or canceling Quick capture exits the frame immediately.
+
+The editor maps document coordinates to the bitmap, including scale and scroll,
+adds 64px horizontal and 56px vertical context on each side (extending to
+nearby edges within 24px to avoid clipping narrow labels), marks the
+target and bounds the JPEG to 560 × 320. Keeping this exact crop is opt-in per
+note; changing the target resets consent. [Records](records.md) owns validation,
+storage and omission from reports. The data can include sensitive pixels. No
+analytics, automatic redaction, uploads, debugger permission or background capture.
+
+## Verification
+
+Use `pnpm test` for sender isolation, capture, storage and export checks. Build
+before `pnpm test:e2e`. Use synthetic pages for saved screenshots. Check native
+focus return, hidden/replaced controls, hover loss, menu removal and multiple
+notes on one frame. For manual tests exercise OS shortcut conflicts, keyboard
+layouts, zoom, speech windows, browser top-layer UI and screen reader behavior.
