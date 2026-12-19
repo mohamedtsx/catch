@@ -7,7 +7,8 @@ those coordinates on command. For Freeze, disable Catch pointer handling
 only during the synchronous hit tests. Hide the whole overlay, including
 outlines, for two animation frames before requesting pixels. Start frozen
 selection in Select. Reject changes to URL, scroll or viewport during capture.
-`capture/worker.ts` authorizes the extension's top-level HTTP(S)/file sender.
+`capture/worker.ts` uses the [same sender checks as records](records.md)
+and the current tab URL, including after in-app navigation.
 `captureVisibleTab` takes a window ID. Check the active tab and URL on both
 sides of the call and discard the image on any activation in that window.
 Missing permission, tab switches and Chrome rate limits leave the live mode usable.
@@ -28,6 +29,10 @@ storage and omission from reports. The data can include sensitive pixels. No
 analytics, automatic redaction, uploads, debugger permission or background capture.
 
 ## Verification
+
+TASK-022 · 2026-12-19: Chromium exercised Freeze and Quick Capture after
+`replaceState` in Select. Unit tests reject mismatched sites, local file
+paths, active tab IDs and URLs, and a switch away and back during capture.
 
 TASK-016 · 2026-12-19: Chromium showed both Browse shortcuts on one line at
 320, 360, 381, 390 and 1160 CSS px. The Freeze icon measures 12px inside a

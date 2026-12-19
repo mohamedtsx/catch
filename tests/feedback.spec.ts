@@ -201,6 +201,57 @@ test("type a live note over a focus-trapped sheet without editing the site", asy
   });
 });
 
+test("save a dialog note on the current route after in-app navigation", async () => {
+  await extension(async ({ page, action, click, has }) => {
+    await page.route("https://site.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html>
+          <button onclick="history.pushState({}, '', '/coupons/42?token=PRIVATE#send'); document.querySelector('section').hidden=false">Invite</button>
+          <section role="dialog" aria-labelledby="heading" hidden
+            style="position:fixed;left:250px;top:180px;padding:30px;width:400px;height:250px">
+            <h2 id="heading">Send invitations?</h2><button>Confirm</button>
+          </section>`,
+      }),
+    );
+    await page.goto("https://site.test/coupons");
+    await action();
+    await click("Browse");
+    await page.getByText("Invite", { exact: true }).click();
+    await click("Select");
+    await page.mouse.click(260, 190);
+    await expect.poll(() => has("Comment")).toBe(true);
+    await page.keyboard.type("Group the invitation details");
+    await page.keyboard.press("Enter");
+    await click("Edit note 1");
+    await expect.poll(() => has("Comment")).toBe(true);
+    await page.keyboard.press("End");
+    await page.keyboard.type(" by category");
+    await page.evaluate(() => history.replaceState({}, "", "/coupons/43"));
+    await click("Save feedback");
+    await expect
+      .poll(() => has("The page changed. Return to the original page and save again."))
+      .toBe(true);
+    await page.evaluate(() => history.replaceState({}, "", "/coupons/42"));
+    await click("Save feedback");
+    await expect.poll(() => has("Edit note 1")).toBe(true);
+    await click("Review feedback");
+    const pending = page.waitForEvent("download");
+    await click("JSON");
+    const text = Buffer.concat(
+      await (await (await pending).createReadStream()).toArray(),
+    ).toString();
+    expect(JSON.parse(text)).toMatchObject([
+      {
+        url: "https://site.test/coupons/42",
+        comment: "Group the invitation details by category",
+        target: { identity: { role: "dialog", name: "Send invitations?" } },
+      },
+    ]);
+    expect(text).not.toContain("PRIVATE");
+  });
+});
+
 test("names sheet controls in the report and retargets a missing note without losing the draft", async () => {
   await extension(async ({ page, action, click, has }) => {
     await page.setViewportSize({ width: 320, height: 740 });
@@ -467,6 +518,7 @@ for (const mode of ["Select", "Area"]) {
       await page.goto("https://site.test/");
       await action();
       await expect.poll(() => has("Select")).toBe(true);
+      if (mode === "Select") await page.evaluate(() => history.replaceState({}, "", "/shipping"));
       if (mode === "Area") await click(mode);
       await page.mouse.move(70, 35);
       await page.keyboard.press("Alt+Shift+z");

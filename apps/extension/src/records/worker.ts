@@ -1,7 +1,7 @@
 import * as v from "valibot";
+import { senderTab } from "../sender";
 import {
   channel,
-  counter,
   keyFor,
   pageFor,
   readError,
@@ -12,7 +12,7 @@ import {
 } from "./shared";
 
 const conflict = "These notes changed in another tab. Review the latest notes and try again.";
-const wrongPage = "The page changed. Reopen Catch on the original page and try again.";
+const wrongPage = "The page changed. Return to the original page and save again.";
 
 async function write(message: unknown, sender: chrome.runtime.MessageSender) {
   const parsed = v.safeParse(request, message);
@@ -26,15 +26,11 @@ async function write(message: unknown, sender: chrome.runtime.MessageSender) {
     return "Invalid note or page details. Try a smaller selection or reopen Catch.";
   }
   const { site, change } = parsed.output;
-  const { tab, url } = sender;
+  const tab = senderTab(sender);
   if (
-    sender.id !== chrome.runtime.id ||
-    sender.frameId !== 0 ||
-    !url ||
-    !v.is(counter, tab?.id) ||
-    siteFor(url) !== site ||
-    (tab?.url && pageFor(tab.url) !== pageFor(url)) ||
-    ("draft" in change && change.draft.url !== pageFor(url))
+    !tab ||
+    siteFor(tab.url) !== site ||
+    ("draft" in change && change.draft.url !== pageFor(tab.url))
   )
     return wrongPage;
 

@@ -23,5 +23,6 @@
 | TASK-019 | lead / fix/plain-note-titles | Remove HTML tags from editor and Review titles, retain target menu | done · [editor](docs/engineering/feedback-targets.md#editor-and-export) |
 | TASK-020 | lead / fix/remove-title-menu | Plain editor title, retarget via the note marker | done · [editor](docs/engineering/feedback-targets.md#editor-and-export) |
 | TASK-021 | lead / fix/single-line-note-title | Keep title and muted context on one line in the editor and Review | done · [verification](docs/engineering/feedback-targets.md#verification) |
+| TASK-022 | lead / fix/dialog-note-save | Save dialog notes and capture the current route after in-app navigation | done · [verification](docs/engineering/records.md#verification) |
 
-See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-022.
+See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-023.

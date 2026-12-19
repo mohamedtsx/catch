@@ -89,6 +89,20 @@ it("limits edits to the saved page and status/deletion to the sender site", asyn
   expect(data.notes).toEqual([]);
 });
 
+it("uses the current same-site tab path for drafts and rejects the old document path", async () => {
+  const current = "https://example.test/two";
+  sender.tab.url = `${current}?token=private#dialog`;
+  vi.stubGlobal("location", { href: sender.tab.url });
+  await expect(add()).rejects.toThrow("page changed");
+  await mutate({ type: "add", draft: { ...draft, url: current } });
+  expect(data.notes).toMatchObject([{ url: current }]);
+  sender.url = "https://other.test/one";
+  await expect(mutate({ type: "add", draft: { ...draft, url: current } })).rejects.toThrow(
+    "page changed",
+  );
+  expect(data.revision).toBe(1);
+});
+
 it("rejects invalid drafts and recovers from quota errors without losing text", async () => {
   for (const comment of [" \n", "x".repeat(10_001)]) {
     await expect(mutate({ type: "add", draft: { ...draft, comment } })).rejects.toThrow("10,000");
