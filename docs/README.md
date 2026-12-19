@@ -7,6 +7,8 @@ owns its UI and focused tests. `overlay` composes their public entry points.
 `model.ts` derives shared types from the Valibot schema; feature internals
 stay private. [Caravan handoff](../apps/extension/caravan/progress.md).
 
+P7–9: [state-aware slice and interfaces](../apps/extension/caravan/slices/02-state-aware.md).
+
 - **capture** (P2): `candidate(element: Element): Element`, `hierarchy(element: Element): Element[]`
   (starts at element), `describeElement(element: Element): Target`, `describeArea(rect: Rect): Target`,
   `locate(target: Target): Element | null`, `bounds(element: Element): Rect`.

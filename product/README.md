@@ -25,3 +25,15 @@ Reimplement observed workflows with independent branding and assets.
 - **P6 Release.** No persistent site permissions or telemetry, no remote code.
   Test built extension in Chromium, including multiple pages, keyboard, export
   and failure paths. Record manual gates, privacy and packaging instructions.
+- **P7 Preserve transient state.** In Browse, explicitly capture the hovered
+  or focused target (Alt+Shift+Q) or freeze the visible tab (Alt+Shift+Z).
+  Preserve the moment before moving focus. A quick note returns to Browse;
+  a frozen view accepts multiple element and area notes until Resume or Esc.
+  Keep ordinary Select and Area screenshot-free.
+- **P8 Review the moment.** Saved notes may include steps to reproduce, capture
+  method/time, and a cropped local preview chosen at save time. Review remains
+  useful with the target missing. Never pin a missing element at old coordinates
+  or point to an unrelated replacement. Include textual context in reports.
+- **P9 Protect the capture.** No new permissions. Full frames are ephemeral.
+  Keep images out of clipboard and both exports. Support removal, denial, quota
+  errors and recovery to text. Keyboard access and focus return are required.
