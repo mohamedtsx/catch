@@ -1,0 +1,130 @@
+import { finder, idName } from "@medv/finder";
+import type { Rect, Target } from "../model";
+
+const overlay = "[data-pinpoint-root]";
+const controls =
+  'button, a[href], input, select, textarea, summary, [role="button" i], [role="link" i]';
+const omitText = `${overlay}, script, style, noscript, template, [hidden], [aria-hidden=true i],
+  input, textarea, select, option, datalist, [contenteditable],
+  [role~="textbox" i], [role~="searchbox" i], [role~="combobox" i], [role~="spinbutton" i]`;
+
+function host(element: Element): Element {
+  const root = element.getRootNode();
+  return root instanceof ShadowRoot ? host(root.host) : element;
+}
+
+export function candidate(element: Element): Element {
+  const hit = host(element);
+  return hit.closest(overlay) ?? hit.closest(controls) ?? hit;
+}
+
+export function hierarchy(element: Element): Element[] {
+  if (host(element).closest(overlay)) return [];
+  const path = [element];
+  while (element !== document.body && element.parentElement) {
+    element = element.parentElement;
+    path.push(element);
+  }
+  return path;
+}
+
+export function bounds(element: Element): Rect {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return { x: left + window.scrollX, y: top + window.scrollY, width, height };
+}
+
+function match(selector?: string): Element | null {
+  // No attribute queries, selector lists or arbitrary pseudo-classes from storage.
+  if (!selector || selector.length > 512 || /[,[\]]|:(?!nth-)/.test(selector)) return null;
+  try {
+    const matches = document.querySelectorAll(selector);
+    return matches.length === 1 ? matches.item(0) : null;
+  } catch {
+    return null;
+  }
+}
+
+function selectorFor(element: Element) {
+  if (!document.contains(element)) return;
+  try {
+    const selector = finder(element, { attr: () => false, seedMinLength: 1, timeoutMs: 10 });
+    if (match(selector) === element) return selector;
+  } catch {
+    // The document rectangle remains usable if finder cannot produce a selector.
+  }
+}
+
+export function locate(target: Target): Element | null {
+  const hit = target.type === "element" && match(target.selector);
+  if (!hit || hit.closest(overlay) || (target.tag && hit.localName !== target.tag)) return null;
+  return hit;
+}
+
+function label(element: Element) {
+  const id = element.getAttribute("id");
+  return element.localName.slice(0, 64) + (id && id.length <= 64 && idName(id) ? `#${id}` : "");
+}
+
+function excerpt(element: Element) {
+  if (document.designMode === "on" || element.closest(omitText)) return "";
+  let text = "";
+  let remaining = 100;
+  // Skip entire editor subtrees, including textarea and option default text.
+  function visit(node: Node) {
+    remaining--;
+    if (node instanceof Text) {
+      const chunk = node.substringData(0, 320).replace(/\s+/g, " ").trim();
+      if (chunk) text = text ? `${text} ${chunk}` : chunk;
+    } else if (node instanceof Element && !node.matches(omitText)) {
+      const style = getComputedStyle(node);
+      if (style.display === "none" || style.visibility === "hidden") return;
+      for (let child = node.firstChild; child; child = child.nextSibling) {
+        if (!remaining || text.length >= 160) break;
+        visit(child);
+      }
+    }
+  }
+  visit(element);
+  return text.slice(0, 160);
+}
+
+export function describeElement(element: Element): Target {
+  const target: Target = { type: "element", label: "Element", rect: bounds(element) };
+  const path = hierarchy(element);
+  if (!path.length) return target;
+  target.label = label(element);
+  target.tag = element.localName.slice(0, 64);
+  const selector = selectorFor(element);
+  if (selector) target.selector = selector;
+  const text = excerpt(element);
+  if (text) target.excerpt = text;
+  if (path.length > 1) target.context = path.slice(1, 5).reverse().map(label).join(" > ");
+  return target;
+}
+
+export function describeArea(rect: Rect): Target {
+  const target: Target = { type: "area", label: "Area", rect: { ...rect } };
+  const left = Math.max(0, rect.x - window.scrollX);
+  const top = Math.max(0, rect.y - window.scrollY);
+  const right = Math.min(window.innerWidth, rect.x + rect.width - window.scrollX);
+  const bottom = Math.min(window.innerHeight, rect.y + rect.height - window.scrollY);
+  if (left >= right || top >= bottom) return target;
+
+  // Probe the center and four quadrants through the overlay, in viewport pixels.
+  const hits = new Set<Element>();
+  for (const [u, v] of [
+    [2, 2],
+    [1, 1],
+    [3, 1],
+    [1, 3],
+    [3, 3],
+  ] as const) {
+    const x = left + (u * (right - left)) / 4;
+    const y = top + (v * (bottom - top)) / 4;
+    const hit = document.elementsFromPoint(x, y).find((el) => !el.closest(overlay));
+    if (hit && hit !== document.body && hit !== document.documentElement) hits.add(candidate(hit));
+  }
+  const anchors = Array.from(hits, selectorFor).filter((value) => value !== undefined);
+  if (anchors.length) target.anchors = anchors;
+  return target;
+}
