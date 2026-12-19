@@ -17,12 +17,13 @@ function download(notes: Note[], format: "md" | "json") {
 type Props = {
   notes: Note[];
   page: string;
+  available: (note: Note) => boolean;
   close: () => void;
   edit: (note: Note) => void;
   copy: () => void;
   notify: (message: string) => void;
 };
-export function Review({ notes, page, close, edit, copy, notify }: Props) {
+export function Review({ notes, page, available, close, edit, copy, notify }: Props) {
   const [pendingClear, setPendingClear] = useState<Note[] | null>(null);
   const confirm = pendingClear === notes;
   const [busy, setBusy] = useState(false);
@@ -64,6 +65,7 @@ export function Review({ notes, page, close, edit, copy, notify }: Props) {
             <h3>{key.slice(siteFor(page).length)}</h3>
             {group.map((n) => {
               const resolved = n.status === "resolved";
+              const { moment } = n;
               return (
                 <article key={n.id} className={resolved ? "resolved" : ""}>
                   <div className="row">
@@ -77,6 +79,13 @@ export function Review({ notes, page, close, edit, copy, notify }: Props) {
                         {n.target.label} {n.url !== page && <ExternalLink />}
                       </strong>
                       <span>{n.comment}</span>
+                      {n.url === page && !available(n) && (
+                        <small>
+                          {n.target.type === "area"
+                            ? "Captured area only. No live target."
+                            : "Target hidden or unavailable."}
+                        </small>
+                      )}
                     </button>
                     <button
                       className="secondary"
@@ -94,6 +103,36 @@ export function Review({ notes, page, close, edit, copy, notify }: Props) {
                       {resolved ? "Reopen" : "Resolve"}
                     </button>
                   </div>
+                  {moment && (
+                    <div className="ml-8 mt-2 wrap-anywhere">
+                      <small>
+                        {moment.method === "quick" ? "Quick capture" : "Freeze"} ·{" "}
+                        <time dateTime={moment.capturedAt}>
+                          {new Date(moment.capturedAt).toLocaleString()}
+                        </time>
+                      </small>
+                      {moment.steps && (
+                        <p className="whitespace-pre-wrap">
+                          <strong>Steps to reproduce</strong>
+                          {"\n"}
+                          {moment.steps}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {moment?.preview && (
+                    <details>
+                      <summary>Preview</summary>
+                      <img
+                        className="block max-h-64 max-w-full object-contain"
+                        src={moment.preview}
+                        alt={`Captured ${n.target.label} for note ${n.id}`}
+                        loading="lazy"
+                        draggable={false}
+                      />
+                      <p>Saved locally. Edit the note to remove this preview.</p>
+                    </details>
+                  )}
                   <details>
                     <summary>Technical details</summary>
                     <code>
@@ -106,6 +145,8 @@ export function Review({ notes, page, close, edit, copy, notify }: Props) {
                         .join(" · ")}
                       {"\n"}
                       {n.target.context}
+                      {n.target.excerpt && `\n${n.target.excerpt}`}
+                      {n.target.anchors?.map((anchor) => `\n${anchor}`)}
                     </code>
                   </details>
                 </article>

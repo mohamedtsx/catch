@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import sharp from "sharp";
 import type { Draft } from "../model";
 import { json, markdown, mutate, pageFor, siteFor, watchNotes } from "./index";
 import { keyFor, type SiteRecord } from "./shared";
@@ -98,6 +99,41 @@ it("rejects invalid drafts and recovers from quota errors without losing text", 
   await add();
   expect(data.notes[0]).toMatchObject({ url, comment: "Fix this" });
   expect(draft.comment).toBe("  Fix this  ");
+});
+
+it("bounds moment data, keeps previews local and removes them on edit", async () => {
+  const image = await sharp({ create: { width: 1, height: 1, channels: 3, background: "red" } })
+    .jpeg()
+    .toBuffer();
+  const preview = `data:image/jpeg;base64,${image.toString("base64")}`;
+  const moment = {
+    method: "freeze" as const,
+    capturedAt: "2026-12-19T12:00:00.000Z",
+    steps: "Hover\r\n# Fake heading",
+  };
+  const save = (value: NonNullable<Draft["moment"]>) =>
+    mutate({ type: "add", draft: { ...draft, moment: value } });
+  for (const invalid of [
+    { capturedAt: "yesterday" },
+    { steps: "😀".repeat(251) },
+    { preview: url },
+    { preview: "data:image/jpeg;base64,YWJj" },
+    { preview: preview.replace("/9j/", "/9j/" + "AAAA".repeat(40_000)) },
+  ]) {
+    await expect(save({ ...moment, ...invalid })).rejects.toThrow();
+  }
+  set.mockRejectedValueOnce(new Error("QUOTA_BYTES"));
+  await expect(save({ ...moment, preview })).rejects.toThrow("Uncheck the preview");
+  await save({ ...moment, preview });
+  const { id, revision } = data.notes[0]!;
+  expect(data.notes[0]?.moment?.preview).toBe(preview);
+  const report = markdown(data.notes);
+  expect(report).toContain(`freeze · ${moment.capturedAt}`);
+  expect(report).toContain("    Hover\n    # Fake heading");
+  expect(report + json(data.notes)).not.toContain(preview);
+  expect(JSON.parse(json(data.notes))[0].moment).toEqual(moment);
+  await mutate({ type: "edit", id, revision, draft: { ...draft, moment } });
+  expect(data.notes[0]?.moment).toEqual(moment);
 });
 
 it("prefers live updates to a late initial read and detects an intervening write on clear", async () => {

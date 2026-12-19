@@ -29,10 +29,38 @@ const status = v.picklist(["open", "resolved"]);
 const coordinate = v.pipe(v.number(), v.finite());
 const dimension = v.pipe(coordinate, v.minValue(0));
 const metadata = v.pipe(v.string(), v.maxLength(4096));
+const timestamp = v.pipe(v.string(), v.isoTimestamp());
+const jpeg = "data:image/jpeg;base64,";
+
+function isPreview(value: string) {
+  if (value.length > 160_000 || !value.startsWith(jpeg)) return false;
+  const encoded = value.slice(jpeg.length);
+  try {
+    const bytes = atob(encoded);
+    // Require JPEG start, scan and end markers and canonical base64.
+    return (
+      bytes.startsWith("\xff\xd8\xff") &&
+      bytes.includes("\xff\xda") &&
+      bytes.endsWith("\xff\xd9") &&
+      btoa(bytes) === encoded
+    );
+  } catch {
+    return false;
+  }
+}
+
 export const draft = v.strictObject({
   url: v.pipe(v.string(), v.url(), v.transform(pageFor), v.maxLength(16_384)),
   comment: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(10_000)),
   viewport: v.strictObject({ width: positive, height: positive }),
+  moment: v.exactOptional(
+    v.strictObject({
+      method: v.picklist(["quick", "freeze"]),
+      capturedAt: timestamp,
+      steps: v.exactOptional(v.pipe(v.string(), v.maxLength(500))),
+      preview: v.exactOptional(v.pipe(v.string(), v.check(isPreview))),
+    }),
+  ),
   target: v.strictObject({
     type: v.picklist(["element", "area"]),
     label: metadata,
@@ -65,7 +93,7 @@ const record = v.strictObject({
       ...draft.entries,
       ...identity,
       status,
-      createdAt: v.pipe(v.string(), v.isoTimestamp()),
+      createdAt: timestamp,
     }),
   ),
 });
