@@ -16,5 +16,6 @@
 | TASK-012 | lead / chore/github-contributions | Public GitHub contribution guide, templates, security reporting and MIT licensing | [mohamedtsx/catch](https://github.com/mohamedtsx/catch) · [contributing](CONTRIBUTING.md) |
 | TASK-013 | lead / fix/sheet-note-focus | P2 keep live notes editable over React Aria sheets | done · [Chromium and Drawer checks](docs/engineering/capture.md#live-editor-focus--task-013) |
 | TASK-014 | lead / fix/frozen-targets | P0, P7–9 deterministic frozen selection and capture shortcuts in all live modes | done · [target checks](docs/engineering/capture.md#p0-p78-frozen-targets--task-014) |
+| TASK-015 | lead / feat/feedback-targets | Human-readable titles, captured surface context, draft-safe retargeting and exports | done locally · [verification](docs/engineering/feedback-targets.md#verification) |
 
-See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-015.
+See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-016.

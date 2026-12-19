@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { Hand, List, MousePointer2, Settings2, SquareDashed, X, Pause, Play } from "lucide-react";
-import { hierarchy, visibleTarget } from "../capture";
+import { hierarchy, observeSurfaceOpeners, visibleTarget } from "../capture";
 import { FrozenView, useFrame } from "../capture/frame";
 import { markdown, mutate, pageFor, watchNotes } from "../records";
 import type { Note } from "../model";
@@ -39,6 +39,7 @@ export function App({ close }: { close: () => void }) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [panel, setPanel] = useState<"review" | "options" | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [changingTarget, setChangingTarget] = useState<Mode | null>(null);
   const [prefs, setPrefs] = useState<Preferences>({ voice: false, auto: false });
   const [toast, setToast] = useState("");
   const [failed, setFailed] = useState("");
@@ -76,8 +77,12 @@ export function App({ close }: { close: () => void }) {
   }
   function finish() {
     setSession(null);
+    setChangingTarget(null);
     if (frame?.moment.method === "quick") browse();
   }
+  useEffect(() => {
+    return observeSurfaceOpeners();
+  }, []);
   useEffect(() => {
     if (frame) return;
     let raf = 0;
@@ -102,7 +107,18 @@ export function App({ close }: { close: () => void }) {
         subtree: true,
         characterData: true,
         attributes: true,
-        attributeFilter: ["hidden", "open", "class", "style", "aria-hidden", "aria-expanded"],
+        attributeFilter: [
+          "hidden",
+          "open",
+          "class",
+          "style",
+          "aria-hidden",
+          "aria-expanded",
+          "aria-label",
+          "aria-labelledby",
+          "role",
+          "id",
+        ],
       });
       window.addEventListener("transitionend", refresh, { signal });
       window.addEventListener("animationend", refresh, { signal });
@@ -138,6 +154,10 @@ export function App({ close }: { close: () => void }) {
     if (next === "Browse") return browse();
     setPanel(null);
     setMode(next);
+    if (next === "Select")
+      requestAnimationFrame(() =>
+        surface.current?.querySelector<HTMLElement>(".plane")?.focus({ preventScroll: true }),
+      );
   }
   function review() {
     setPanel((p) => (p === "review" ? null : "review"));
@@ -160,6 +180,11 @@ export function App({ close }: { close: () => void }) {
       requireReset: true,
     },
   );
+  useHotkeys([{ hotkey: "Escape", callback: () => setChangingTarget(null) }], {
+    enabled: !!changingTarget,
+    capture: true,
+    ignoreInputs: false,
+  });
   const open = notes.filter((n) => n.status === "open");
   async function copy() {
     if (!open.length) {
@@ -196,7 +221,9 @@ export function App({ close }: { close: () => void }) {
     });
   }
   const note = session?.note;
-  const selecting = !session && !panel && mode !== "Browse";
+  const selection = changingTarget ?? (!session && !panel ? mode : null);
+  const selectionMode = selection === "Browse" ? null : selection;
+  const canPickElement = !frame || Boolean(frame.targets?.trails.length);
   const content = (
     <div
       ref={surface}
@@ -206,15 +233,33 @@ export function App({ close }: { close: () => void }) {
       onKeyDown={(e) => e.stopPropagation()}
       onKeyUp={(e) => e.stopPropagation()}
     >
-      {selecting && (
+      {selectionMode && (
         <Selection
-          key={mode}
-          mode={mode}
+          key={selectionMode}
+          mode={selectionMode}
           view={view}
           hint={notify}
           frozen={frame?.targets}
+          frame={!!frame}
+          focus={!!changingTarget}
           pick={(selection) => {
-            if (!pending) pick(selection, view);
+            if (pending) return;
+            const at = frame?.view ?? measure();
+            if (!changingTarget) {
+              pick(selection, at);
+              return;
+            }
+            if (!session || session.url !== at.url || session.url !== pageFor(location.href)) {
+              notify("The page changed. Return to the original page to choose a target.");
+              return;
+            }
+            setSession({
+              ...session,
+              ...selection,
+              viewport: { width: at.width, height: at.height },
+              retargeted: true,
+            });
+            setChangingTarget(null);
           }}
         />
       )}
@@ -243,6 +288,9 @@ export function App({ close }: { close: () => void }) {
           session={session}
           view={view}
           prefs={prefs}
+          changingTarget={!!changingTarget}
+          chooseTarget={() => setChangingTarget(canPickElement ? "Select" : "Area")}
+          chooseAncestor={(selection) => setSession({ ...session, ...selection })}
           frame={frame}
           cancel={finish}
           save={async (draft) => {
@@ -289,20 +337,26 @@ export function App({ close }: { close: () => void }) {
         <div className="notice" role="status">
           {failed ||
             toast ||
-            (frame
-              ? "Frozen view · " +
-                (session
-                  ? "Full view is temporary"
-                  : mode === "Area"
-                    ? "Drag to mark an area"
-                    : frame.targets?.trails.length
-                      ? "Choose the outlined target · ← → and Enter · Esc to resume"
-                      : "No reliable element map · Press A to mark an area")
-              : selecting
-                ? mode === "Area"
-                  ? "Drag to highlight an area"
-                  : "Click an element to annotate  ·  ↑ Parent  ↓ Child"
-                : "")}
+            (changingTarget
+              ? changingTarget === "Select"
+                ? "Choose a new target · Click or use ← → and Enter"
+                : changingTarget === "Area"
+                  ? "Drag to mark a new area"
+                  : "Open the page state you need, then choose Element or Area"
+              : frame
+                ? "Frozen view · " +
+                  (session
+                    ? "Full view is temporary"
+                    : mode === "Area"
+                      ? "Drag to mark an area"
+                      : frame.targets?.trails.length
+                        ? "Choose the outlined target · ← → and Enter · Esc to resume"
+                        : "No reliable element map · Press A to mark an area")
+                : selectionMode
+                  ? mode === "Area"
+                    ? "Drag to highlight an area"
+                    : "Click an element to annotate  ·  ↑ Parent  ↓ Child"
+                  : "")}
         </div>
         {mode === "Browse" && !panel && !session && (
           <div className="moment-tools">
@@ -323,64 +377,95 @@ export function App({ close }: { close: () => void }) {
             <small>Both take a temporary screenshot of this tab.</small>
           </div>
         )}
-        {!(session && frame) && (
-          <nav aria-label="Catch feedback" className="toolbar" inert={!!session || pending}>
-            {modes
-              .filter(([name]) => !frame || name !== "Browse")
-              .map(([name, Icon, key]) => (
-                <button
-                  key={name}
-                  aria-label={name}
-                  aria-pressed={mode === name}
-                  title={`${name} · ${key}`}
-                  onClick={() => choose(name)}
-                >
-                  <Icon />
-                  <span className="mode">{name}</span>
-                </button>
-              ))}
-            <span className="separator" />
-            {frame ? (
-              <button className="primary" onClick={browse}>
-                <Play /> Resume
+        {changingTarget ? (
+          <nav aria-label="Change target" className="toolbar retarget-toolbar">
+            {canPickElement && (
+              <button
+                aria-pressed={changingTarget === "Select"}
+                onClick={() => setChangingTarget("Select")}
+              >
+                Element
               </button>
-            ) : (
-              <>
-                <button
-                  aria-label="Feedback options"
-                  title="Settings and keyboard shortcuts"
-                  onClick={() => setPanel("options")}
-                >
-                  <Settings2 />
-                </button>
-                <button
-                  aria-label="Review feedback"
-                  title="Review feedback · F"
-                  aria-expanded={panel === "review"}
-                  onClick={review}
-                >
-                  <List />
-                  <span className="count">{open.length}</span>
-                </button>
-                <button
-                  className="primary"
-                  title="Copy open feedback as Markdown"
-                  onClick={() => void copy()}
-                >
-                  Copy AI
-                </button>
-                <button aria-label="Close feedback" title="Close feedback" onClick={close}>
-                  <X />
-                </button>
-              </>
             )}
+            <button
+              aria-pressed={changingTarget === "Area"}
+              onClick={() => setChangingTarget("Area")}
+            >
+              Area
+            </button>
+            {!frame && (
+              <button
+                aria-pressed={changingTarget === "Browse"}
+                onClick={() => setChangingTarget("Browse")}
+              >
+                Browse page
+              </button>
+            )}
+            <button onClick={() => setChangingTarget(null)}>Cancel target change</button>
           </nav>
+        ) : (
+          !(session && frame) && (
+            <nav aria-label="Catch feedback" className="toolbar" inert={!!session || pending}>
+              {modes
+                .filter(([name]) => !frame || name !== "Browse")
+                .map(([name, Icon, key]) => (
+                  <button
+                    key={name}
+                    aria-label={name}
+                    aria-pressed={mode === name}
+                    title={`${name} · ${key}`}
+                    onClick={() => choose(name)}
+                  >
+                    <Icon />
+                    <span className="mode">{name}</span>
+                  </button>
+                ))}
+              <span className="separator" />
+              {frame ? (
+                <button className="primary" onClick={browse}>
+                  <Play /> Resume
+                </button>
+              ) : (
+                <>
+                  <button
+                    aria-label="Feedback options"
+                    title="Settings and keyboard shortcuts"
+                    onClick={() => setPanel("options")}
+                  >
+                    <Settings2 />
+                  </button>
+                  <button
+                    aria-label="Review feedback"
+                    title="Review feedback · F"
+                    aria-expanded={panel === "review"}
+                    onClick={review}
+                  >
+                    <List />
+                    <span className="count">{open.length}</span>
+                  </button>
+                  <button
+                    className="primary"
+                    title="Copy open feedback as Markdown"
+                    onClick={() => void copy()}
+                  >
+                    Copy AI
+                  </button>
+                  <button aria-label="Close feedback" title="Close feedback" onClick={close}>
+                    <X />
+                  </button>
+                </>
+              )}
+            </nav>
+          )
         )}
       </div>
     </div>
   );
   return frame ? (
-    <FrozenView frame={frame} resume={session ? finish : browse}>
+    <FrozenView
+      frame={frame}
+      resume={changingTarget ? () => setChangingTarget(null) : session ? finish : browse}
+    >
       {content}
     </FrozenView>
   ) : (

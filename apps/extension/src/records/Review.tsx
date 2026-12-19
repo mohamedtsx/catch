@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Download, ExternalLink, X } from "lucide-react";
 import type { Change, Note } from "../model";
+import { targetLabel, targetSummary } from "../target-label";
 import { groupNotes, json, markdown, mutate, siteFor } from "./index";
 
 function download(notes: Note[], format: "md" | "json") {
@@ -66,6 +67,8 @@ export function Review({ notes, page, available, close, edit, copy, notify }: Pr
             {group.map((n) => {
               const resolved = n.status === "resolved";
               const { moment } = n;
+              const { title, subtitle, openedBy } = targetLabel(n.target);
+              const steps = n.steps ?? moment?.steps;
               return (
                 <article key={n.id} className={resolved ? "resolved" : ""}>
                   <div className="row">
@@ -75,10 +78,15 @@ export function Review({ notes, page, available, close, edit, copy, notify }: Pr
                       onClick={() => edit(n)}
                       title={n.url !== page ? "Open page, then activate Catch" : "Edit feedback"}
                     >
-                      <strong>
-                        {moment && n.target.excerpt ? n.target.excerpt : n.target.label}{" "}
-                        {n.url !== page && <ExternalLink />}
+                      <strong className="note-title" title={title}>
+                        <bdi>{title}</bdi>
                       </strong>
+                      {subtitle && (
+                        <small title={subtitle}>
+                          <bdi>{subtitle}</bdi>
+                        </small>
+                      )}
+                      {n.url !== page && <ExternalLink aria-label="Other page" />}
                       <span>{n.comment}</span>
                       {n.url === page && !available(n) && (
                         <small>
@@ -104,19 +112,26 @@ export function Review({ notes, page, available, close, edit, copy, notify }: Pr
                       {resolved ? "Reopen" : "Resolve"}
                     </button>
                   </div>
-                  {moment && (
+                  {(moment || steps || openedBy) && (
                     <div className="ml-8 mt-2 wrap-anywhere">
-                      <small>
-                        {moment.method === "quick" ? "Quick capture" : "Freeze"} ·{" "}
-                        <time dateTime={moment.capturedAt}>
-                          {new Date(moment.capturedAt).toLocaleString()}
-                        </time>
-                      </small>
-                      {moment.steps && (
+                      {moment && (
+                        <small>
+                          {moment.method === "quick" ? "Quick capture" : "Freeze"} ·{" "}
+                          <time dateTime={moment.capturedAt}>
+                            {new Date(moment.capturedAt).toLocaleString()}
+                          </time>
+                        </small>
+                      )}
+                      {openedBy && (
+                        <p>
+                          <strong>Opened with:</strong> <bdi>{openedBy}</bdi>
+                        </p>
+                      )}
+                      {steps && (
                         <p className="whitespace-pre-wrap">
                           <strong>Steps to reproduce</strong>
                           {"\n"}
-                          {moment.steps}
+                          {steps}
                         </p>
                       )}
                     </div>
@@ -127,7 +142,7 @@ export function Review({ notes, page, available, close, edit, copy, notify }: Pr
                       <img
                         className="block max-h-64 max-w-full object-contain"
                         src={moment.preview}
-                        alt={`Captured ${n.target.excerpt || n.target.label} for note ${n.id}`}
+                        alt={`Captured ${title} for note ${n.id}`}
                         loading="lazy"
                         draggable={false}
                       />
@@ -136,6 +151,9 @@ export function Review({ notes, page, available, close, edit, copy, notify }: Pr
                   )}
                   <details>
                     <summary>Technical details</summary>
+                    <p className="wrap-anywhere">
+                      <bdi>{targetSummary(n.target)}</bdi>
+                    </p>
                     <code>
                       {n.target.selector ??
                         (n.target.type === "area" ? "Area selection" : "Selector unavailable")}

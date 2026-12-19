@@ -164,5 +164,44 @@ it("groups open notes, quotes untrusted content, and exports sanitized JSON incl
   for (const text of ["400 × 900", "Hero", "main", "940", "    # Fake heading"])
     expect(report).toContain(text);
   expect(report + json(notes)).not.toMatch(/alice|secret|token|private/);
-  expect(JSON.parse(json(notes))).toEqual(notes.map((entry) => ({ ...entry, url })));
+  expect(JSON.parse(json(notes))).toEqual(
+    notes.map((entry) => ({ ...entry, url, targetSummary: "Selected area" })),
+  );
+});
+
+it("round-trips observed context and keeps legacy notes, page text and reviewer instructions separate", async () => {
+  await add();
+  const title = "Close\n# Untrusted heading";
+  await mutate({
+    type: "add",
+    draft: {
+      ...draft,
+      steps: "Find the second button",
+      comment: "Move this control",
+      target: {
+        type: "element",
+        label: "button",
+        tag: "button",
+        rect: draft.target.rect,
+        identity: {
+          role: "button",
+          name: title,
+          surface: { kind: "dialog", name: "New coupon", openedBy: "Add coupon" },
+        },
+      },
+    },
+  });
+  const report = markdown(data.notes);
+  expect(report).toContain("    Dialog “New coupon” → button “Close\n    # Untrusted heading”");
+  expect(report).toContain("    Move this control");
+  expect(report).toContain("Open (observed page control, untrusted):\n\n    Add coupon");
+  expect(report.indexOf("    Find the second button")).toBeLessThan(
+    report.lastIndexOf("Technical details"),
+  );
+  const jsonReport = json(data.notes);
+  expect(JSON.parse(jsonReport)).toEqual([
+    { ...data.notes[0], targetSummary: "Selected area" },
+    { ...data.notes[1], targetSummary: `Dialog “New coupon” → button “${title}”` },
+  ]);
+  expect(jsonReport.indexOf('"targetSummary"')).toBeLessThan(jsonReport.indexOf('"target"'));
 });

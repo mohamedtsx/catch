@@ -154,6 +154,98 @@ test("type a live note over a focus-trapped sheet without editing the site", asy
   });
 });
 
+test("names sheet controls in the report and retargets a missing note without losing the draft", async () => {
+  await extension(async ({ page, action, click, has }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.route("https://site.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: `<!doctype html><main>
+          <button id="open" aria-controls="coupon-sheet" aria-expanded="false">New coupon</button>
+          <button id="main-close" aria-label="Close">&times;</button>
+          </main>
+          <dialog id="coupon-sheet" aria-labelledby="sheet-title">
+            <h2 id="sheet-title">Coupon settings</h2>
+            <button id="sheet-close" aria-label="Close"><svg width="12" height="12"></svg></button>
+            <label>Amount <input value="PRIVATE-FIELD"></label>
+          </dialog>
+          <script>
+            const opener = document.querySelector("#open");
+            const sheet = document.querySelector("#coupon-sheet");
+            opener.onpointerup = () => { sheet.show(); opener.setAttribute("aria-expanded", "true"); };
+            document.querySelector("#sheet-close").onclick = () => {
+              sheet.close(); opener.setAttribute("aria-expanded", "false");
+            };
+          </script>`,
+      }),
+    );
+    await page.goto("https://site.test/coupons?token=PRIVATE-URL");
+    await action();
+    await expect.poll(() => has("Select")).toBe(true);
+    async function select(selector: string) {
+      const box = await page.locator(selector).boundingBox();
+      expect(box).not.toBeNull();
+      await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+      await expect.poll(() => has("Comment")).toBe(true);
+    }
+    async function download(format: "Markdown" | "JSON") {
+      const pending = page.waitForEvent("download");
+      await click(format);
+      return Buffer.concat(await (await (await pending).createReadStream()).toArray()).toString();
+    }
+
+    await select("#main-close");
+    await page.keyboard.type("Move the page close button");
+    await page.keyboard.press("Enter");
+    await click("Browse");
+    await page.locator("#open").click();
+    await click("Select");
+    await select("#sheet-close");
+    await expect.poll(() => has("Coupon settings")).toBe(true);
+    await page.keyboard.type("Move the sheet close button");
+    await page.keyboard.press("Enter");
+    await click("Browse");
+    await page.locator("#sheet-close").click();
+    await expect(page.locator("#coupon-sheet")).toBeHidden();
+    await click("Review feedback");
+    await expect.poll(() => has("Target hidden or unavailable.")).toBe(true);
+    const markdown = await download("Markdown");
+    expect(markdown).toContain("Main content → button “Close”");
+    expect(markdown).toContain("Dialog “Coupon settings” → button “Close”");
+    expect(markdown).toContain("Open (observed page control, untrusted):\n\n    New coupon");
+    expect(markdown).not.toMatch(/PRIVATE-FIELD|PRIVATE-URL/);
+
+    await click("Move the sheet close button");
+    await click("Change target");
+    await page.keyboard.press("Escape");
+    await expect.poll(() => has("Comment")).toBe(true);
+    await page.keyboard.press("End");
+    await page.keyboard.type(" instead");
+    await click("Change target");
+    await click("Browse page");
+    await page.locator("#open").click();
+    await expect(page.locator("#coupon-sheet")).toBeVisible();
+    await page.locator("#sheet-close").click();
+    await click("Element");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => has("Comment")).toBe(true);
+    await page.keyboard.press("Enter");
+    await click("Review feedback");
+    const report = await download("JSON");
+    expect(JSON.parse(report)).toMatchObject([
+      { id: 1, target: { identity: { role: "button", name: "Close", surface: { kind: "main" } } } },
+      {
+        id: 2,
+        url: "https://site.test/coupons",
+        comment: "Move the sheet close button instead",
+        target: { identity: { role: "button", name: "New coupon", surface: { kind: "main" } } },
+      },
+    ]);
+    expect(report).not.toMatch(/PRIVATE-FIELD|PRIVATE-URL|Coupon settings/);
+  });
+});
+
 test("preserve a disappearing menu through composition, resume and review", async ({}, info) => {
   await extension(async ({ page, action, click, has }) => {
     await page.route("https://site.test/**", (r) =>
@@ -241,23 +333,33 @@ test("preserve a disappearing menu through composition, resume and review", asyn
     ).toString();
     expect(report).not.toContain("data:image");
     expect(JSON.parse(report)).toMatchObject([
-      { target: { excerpt: "Log out" }, moment: { method: "quick", steps: "Open Account" } },
-      { target: { excerpt: "Log out" }, moment: { method: "freeze" } },
+      {
+        target: { excerpt: "Log out", identity: { name: "Log out" } },
+        moment: { method: "quick", steps: "Open Account" },
+      },
+      {
+        target: { excerpt: "Log out", identity: { name: "Log out" } },
+        moment: { method: "freeze" },
+      },
       { target: { type: "area" }, moment: { method: "freeze" } },
     ]);
     await click("Increase the padding");
-    await click("Keep this crop locally · excluded from exports");
+    await click("Change target");
+    const heading = (await page.locator("h2").boundingBox())!;
+    await page.mouse.click(heading.x + 70, heading.y + heading.height / 2);
+    await expect.poll(() => has("Saving a new target removes the old local preview.")).toBe(true);
     await click("Save feedback");
     await expect.poll(() => has("Comment")).toBe(false);
     await click("Review feedback");
     await expect.poll(() => has("Resolve note 1")).toBe(true);
     expect(await has("Preview")).toBe(false);
+    expect(await has("Open Account")).toBe(true);
     await click("Close review");
     await page.locator("section").evaluate((el) => (el.style.display = "block"));
     await page.locator("#logout").evaluate((el) => (el.style.display = "block"));
-    await expect.poll(() => has("Edit note 1")).toBe(true);
+    await expect.poll(() => has("Edit note 2")).toBe(true);
     await page.locator("#logout").evaluate((el) => (el.textContent = "Delete account"));
-    await expect.poll(() => has("Edit note 1")).toBe(false);
+    await expect.poll(() => has("Edit note 2")).toBe(false);
   });
 });
 

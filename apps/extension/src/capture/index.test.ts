@@ -9,6 +9,7 @@ import {
   snapshot,
   visibleTarget,
 } from "./index";
+import { targetLabel } from "../target-label";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -141,4 +142,56 @@ it("rejects live pins for a hidden ancestor, removal or a same-tag replacement",
   main.innerHTML = "<button>Delete</button>";
   expect(locate(target)).toBe(main.firstElementChild);
   expect(visibleTarget(target)).toBeNull();
+});
+
+it("identifies icon-only controls, labeled fields and their sheet without reading editable values", () => {
+  document.body.innerHTML = `<main>
+    <button aria-label="Add a coupon">New coupon</button>
+    <button aria-label="Close">×</button>
+    <section role="dialog" aria-labelledby="heading">
+      <h2 id="heading">Add coupon</h2>
+      <span hidden id="close-name">Close</span>
+      <button aria-labelledby="close-name"><svg><title>Do not use the icon name</title></svg></button>
+      <button><svg><title>Another icon name</title></svg></button>
+      <label for="amount">Discount amount</label><input id="amount" value="private">
+      <button aria-labelledby="amount"></button>
+    </section>
+  </main>`;
+  const buttons = Array.from(document.querySelectorAll("button"), (node) => describeElement(node));
+  expect(targetLabel(buttons[0]!)).toMatchObject({ title: "New coupon", scope: "Main content" });
+  expect(targetLabel(buttons[1]!)).toMatchObject({ title: "Close", scope: "Main content" });
+  expect(targetLabel(buttons[2]!)).toMatchObject({ title: "Close", scope: "Dialog “Add coupon”" });
+  expect(targetLabel(buttons[3]!)).toMatchObject({ title: "Unlabeled button" });
+  expect(targetLabel(buttons[4]!)).toMatchObject({ title: "Unlabeled button" });
+  const field = describeElement(document.querySelector("input")!);
+  expect(targetLabel(field)).toMatchObject({ title: "Discount amount", role: "field" });
+  expect(JSON.stringify({ buttons, field })).not.toMatch(/private|icon name/);
+});
+
+it("does not point to a renamed icon-only control under a saved selector", () => {
+  document.body.innerHTML = `<section role="dialog" aria-label="Coupons"><button id="action" aria-label="Close"></button></section>`;
+  const button = document.querySelector("button")!;
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(8, 20, 60, 40));
+  Object.assign(document, { elementsFromPoint: () => [button] });
+  const captured = describeElement(button);
+  expect(visibleTarget(captured)).toBe(button);
+  button.setAttribute("aria-label", "Delete");
+  expect(visibleTarget(captured)).toBeNull();
+});
+
+it("preserves full names and distinguishes duplicate buttons in rows of the same sheet", () => {
+  const name = "Unusually long but meaningful visible button name ".repeat(5).trim();
+  document.body.innerHTML = `<section role="dialog" aria-label="Coupons"><table><tbody>
+    <tr><th scope="row">Holiday</th><td><button>${name}</button></td></tr>
+    <tr><td>Spring</td><td><button>${name}</button></td></tr>
+  </tbody></table></section>`;
+  const [holiday, spring] = Array.from(document.querySelectorAll("button"), (node) =>
+    describeElement(node),
+  );
+  expect(targetLabel(holiday!)).toMatchObject({
+    title: name,
+    subtitle: "Coupons · Holiday",
+    scope: "Dialog “Coupons” → Row “Holiday”",
+  });
+  expect(targetLabel(spring!)).toMatchObject({ title: name, subtitle: "Coupons · Spring" });
 });

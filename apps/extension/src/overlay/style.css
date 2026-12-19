@@ -223,6 +223,11 @@ summary {
   min-width: 36px;
   padding: 8px 11px;
 }
+.retarget-toolbar {
+  max-width: calc(100vw - 20px);
+  flex-wrap: wrap;
+  justify-content: center;
+}
 .toolbar .primary {
   padding: 8px 16px;
 }
@@ -251,6 +256,28 @@ summary {
 }
 .editor .number {
   margin-right: 6px;
+}
+.target-heading {
+  flex: 1;
+  min-width: 0;
+}
+.note-title,
+.target-context {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note-title {
+  max-width: min(40ch, 100%);
+}
+.target-context {
+  color: var(--subtle);
+  font-size: 12px;
+}
+.target-tools {
+  margin-top: 6px;
 }
 .target,
 .truncate {

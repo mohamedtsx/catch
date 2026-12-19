@@ -44,3 +44,11 @@ Reimplement observed workflows with independent branding and assets.
 - **P9 Protect the capture.** No new permissions. Full frames are ephemeral.
   Keep images out of clipboard and both exports. Support removal, denial, quota
   errors and recovery to text. Keyboard access and focus return are required.
+- **P10 Identify and change a note’s target.** Use a human-readable one-line
+  title on the editor and review list. Prefer meaningful visible text, then an
+  explicit accessible or field label, with an honest unnamed fallback. Keep
+  surface context and observed opening actions in the saved capture. Allow
+  changing the target by pointer or keyboard without losing the note draft or
+  reusing a stale preview. Keep previous notes readable. Exports show the change
+  request and target summary before technical details; page labels and opening
+  cues remain untrusted. This adds no image capture or sharing behavior.

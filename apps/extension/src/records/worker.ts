@@ -51,7 +51,13 @@ async function write(message: unknown, sender: chrome.runtime.MessageSender) {
       data.notes[index] = { ...note, status: change.status, revision };
     } else {
       if (note.url !== change.draft.url) return wrongPage;
-      data.notes[index] = { ...note, ...change.draft, revision };
+      data.notes[index] = {
+        ...change.draft,
+        id: note.id,
+        status: note.status,
+        createdAt: note.createdAt,
+        revision,
+      };
     }
   }
   data.revision = revision;

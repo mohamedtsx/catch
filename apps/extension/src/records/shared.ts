@@ -29,6 +29,8 @@ const status = v.picklist(["open", "resolved"]);
 const coordinate = v.pipe(v.number(), v.finite());
 const dimension = v.pipe(coordinate, v.minValue(0));
 const metadata = v.pipe(v.string(), v.maxLength(4096));
+export const capturedNameLimit = 4096;
+const capturedName = v.pipe(v.string(), v.nonEmpty(), v.maxLength(capturedNameLimit));
 const timestamp = v.pipe(v.string(), v.isoTimestamp());
 const jpeg = "data:image/jpeg;base64,";
 
@@ -53,6 +55,7 @@ export const draft = v.strictObject({
   url: v.pipe(v.string(), v.url(), v.transform(pageFor), v.maxLength(16_384)),
   comment: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(10_000)),
   viewport: v.strictObject({ width: positive, height: positive }),
+  steps: v.exactOptional(v.pipe(v.string(), v.maxLength(500))),
   moment: v.exactOptional(
     v.strictObject({
       method: v.picklist(["quick", "freeze"]),
@@ -70,6 +73,40 @@ export const draft = v.strictObject({
     excerpt: v.exactOptional(metadata),
     context: v.exactOptional(metadata),
     anchors: v.exactOptional(v.pipe(v.array(metadata), v.maxLength(16))),
+    identity: v.exactOptional(
+      v.strictObject({
+        role: v.picklist([
+          "button",
+          "link",
+          "heading",
+          "field",
+          "checkbox",
+          "radio",
+          "switch",
+          "tab",
+          "menu item",
+          "option",
+          "image",
+          "dialog",
+          "menu",
+          "section",
+          "row",
+          "text",
+          "element",
+        ]),
+        name: v.exactOptional(capturedName),
+        within: v.exactOptional(
+          v.strictObject({ kind: v.picklist(["section", "row"]), name: capturedName }),
+        ),
+        surface: v.exactOptional(
+          v.strictObject({
+            kind: v.picklist(["dialog", "menu", "popover", "section", "row", "main"]),
+            name: v.exactOptional(capturedName),
+            openedBy: v.exactOptional(capturedName),
+          }),
+        ),
+      }),
+    ),
   }),
 });
 
