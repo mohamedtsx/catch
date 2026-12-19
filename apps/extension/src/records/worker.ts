@@ -7,9 +7,12 @@ const wrongPage = "The page changed. Reopen Pinpoint on the original page and tr
 async function write(message: unknown, sender: chrome.runtime.MessageSender) {
   const parsed = v.safeParse(request, message);
   if (!parsed.success) {
-    return parsed.issues.some((issue) => issue.path?.some((item) => item.key === "comment"))
-      ? "Enter a comment between 1 and 10,000 characters."
-      : "Invalid note or page details. Try a smaller selection or reopen Pinpoint.";
+    const invalid = (key: string) =>
+      parsed.issues.some((issue) => issue.path?.some((item) => item.key === key));
+    if (invalid("comment")) return "Enter a comment between 1 and 10,000 characters.";
+    if (invalid("steps")) return "Keep steps to 500 characters or fewer.";
+    if (invalid("preview")) return "Invalid or oversized preview. Uncheck it and try again.";
+    return "Invalid note or page details. Try a smaller selection or reopen Pinpoint.";
   }
   const { site, change } = parsed.output;
   const { tab, url } = sender;
@@ -56,9 +59,11 @@ async function write(message: unknown, sender: chrome.runtime.MessageSender) {
     await chrome.storage.local.set({ [keyFor(site)]: data });
     return true;
   } catch (error) {
-    return /quota|bytes/i.test(String(error))
-      ? "Local storage is full. Download your notes, then delete some and try again."
-      : "Couldn’t save local notes. Check available storage and try again.";
+    if (!/quota|bytes/i.test(String(error)))
+      return "Couldn’t save local notes. Check available storage and try again.";
+    return "draft" in change && change.draft.moment?.preview
+      ? "Local storage is full. Uncheck the preview and try again."
+      : "Local storage is full. Download your notes, then delete some and try again.";
   }
 }
 
