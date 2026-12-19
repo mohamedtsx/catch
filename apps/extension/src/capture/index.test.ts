@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { candidate, describeArea, describeElement, hierarchy, locate } from "./index";
+import {
+  candidate,
+  describeArea,
+  describeElement,
+  hierarchy,
+  locate,
+  snapshot,
+  visibleTarget,
+} from "./index";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -59,4 +67,43 @@ it("samples the visible area through the overlay in viewport coordinates", () =>
   expect(target.anchors).toHaveLength(1);
   expect(document.querySelector(target.anchors![0]!)).toBe(document.querySelector("button"));
   expect(locate(target)).toBeNull();
+});
+
+it("freezes the exposed control, trail and area anchors before removal and scrolling", () => {
+  document.body.innerHTML = `<main><button id="save"><span>Save</span></button>
+    <button>Covered</button><div style="opacity:0">private</div><textarea>private</textarea>
+    <div data-pinpoint-root>private</div></main>`;
+  const span = document.querySelector("span")!;
+  const overlay = document.querySelector("[data-pinpoint-root]")!;
+  vi.stubGlobal("scrollY", 200);
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(8, 20, 60, 40));
+  Object.assign(document, { elementsFromPoint: () => [overlay, span, span.parentElement] });
+  const frozen = snapshot();
+  document.body.replaceChildren();
+  Reflect.deleteProperty(document, "elementsFromPoint");
+  vi.stubGlobal("scrollY", 0);
+  const trail = frozen.at(10, 25);
+  const rect = { x: 8, y: 220, width: 60, height: 40 };
+  expect(trail.map((target) => target.tag)).toEqual(["button", "main", "body"]);
+  expect(trail[0]).toMatchObject({ rect, excerpt: "Save", selector: "#save" });
+  expect(JSON.stringify(trail)).not.toContain("private");
+  expect(frozen.at(10, 225)).toEqual([]);
+  expect(frozen.area(rect)).toMatchObject({ rect, anchors: ["#save"] });
+});
+
+it("rejects live pins for a hidden ancestor, removal or a same-tag replacement", () => {
+  document.body.innerHTML = "<main><button>Save</button></main>";
+  const main = document.querySelector("main")!;
+  const button = main.firstElementChild!;
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(10, 10, 40, 20));
+  const target = describeElement(button);
+  expect(visibleTarget(target)).toBe(button);
+  main.style.opacity = "0";
+  expect(visibleTarget(target)).toBeNull();
+  main.style.opacity = "1";
+  button.remove();
+  expect(visibleTarget(target)).toBeNull();
+  main.innerHTML = "<button>Delete</button>";
+  expect(locate(target)).toBe(main.firstElementChild);
+  expect(visibleTarget(target)).toBeNull();
 });
