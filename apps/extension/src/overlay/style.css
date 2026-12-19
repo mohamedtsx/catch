@@ -268,7 +268,7 @@ summary {
   min-width: 0;
 }
 .note-heading {
-  @apply flex items-center gap-2 w-full;
+  @apply flex items-center;
 }
 .note-title,
 .target-context {
@@ -287,12 +287,7 @@ summary {
   font-size: 12px;
 }
 .target {
-  field-sizing: content;
-  flex: none;
-  max-width: 50%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  @apply size-6 shrink-0;
 }
 textarea {
   @apply block w-full;

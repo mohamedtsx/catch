@@ -20,5 +20,6 @@
 | TASK-016 | lead / fix/compact-capture-toolbar | One-line Browse shortcuts and smaller Freeze icon | done · [Chromium checks](docs/engineering/frames.md#verification) |
 | TASK-017 | lead / fix/compact-note-editor | Inline target tag, target menu and full-width reproduction steps | done · [verification](docs/engineering/feedback-targets.md#verification) |
 | TASK-018 | lead / fix/steps-limit | Allow 1,000 characters for reproduction steps across all note types | done · [records](docs/engineering/records.md) |
+| TASK-019 | lead / fix/plain-note-titles | Remove HTML tags from editor and Review titles, retain target menu | done · [editor](docs/engineering/feedback-targets.md#editor-and-export) |
 
-See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-019.
+See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-020.

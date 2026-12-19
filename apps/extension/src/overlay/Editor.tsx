@@ -43,7 +43,6 @@ export function Editor({
 }: Props) {
   const { note, trail, index, target } = session;
   const { title, subtitle, openedBy } = targetLabel(target);
-  const tag = target.tag ? `<${target.tag}>` : target.type;
   const [text, setText] = useState(note?.comment ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -199,7 +198,7 @@ export function Editor({
               <select
                 className="target"
                 aria-label="Target options"
-                value={index}
+                value=""
                 disabled={busy}
                 onChange={(e) => {
                   if (e.target.value !== "pick") return changeTarget(Number(e.target.value));
@@ -207,13 +206,12 @@ export function Editor({
                   chooseTarget();
                 }}
               >
-                {(trail.length ? trail : [target]).map((el, i) => (
-                  <option key={i} value={i}>
-                    {i === index
-                      ? tag
-                      : el instanceof Element
-                        ? `${el.localName}${el.id ? `#${el.id}` : ""}`
-                        : el.label}
+                <option value="" hidden />
+                {trail.map((el, i) => (
+                  <option key={i} value={i} disabled={i === index}>
+                    {el instanceof Element
+                      ? `${el.localName}${el.id ? `#${el.id}` : ""}`
+                      : el.label}
                   </option>
                 ))}
                 <option value="pick">Pick another target…</option>
