@@ -3,8 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.34.6",
-  "engines": {"node": ">=24.21.0 <25"},
   "scripts": {
     "build": "node scripts/build.mjs",
     "format": "oxfmt apps scripts tests *.json *.ts *.mjs",
@@ -28,13 +26,17 @@
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "eslint": "10.12.0",
+    "eslint": "10",
     "jsdom": "30.1.2",
     "oxfmt": "0.73.0",
     "sharp": "0.35.5",
     "typescript": "6.0.3",
     "typescript-eslint": "8.71.2",
-    "vite": "8.3.4",
+    "vite": "8.4.4",
     "vitest": "5.0.4"
-  }
+  },
+  "engines": {
+    "node": ">=24.21.0 <25"
+  },
+  "packageManager": "pnpm@10.34.6"
 }
