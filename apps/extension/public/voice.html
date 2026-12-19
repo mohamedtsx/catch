@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pinpoint · Dictation</title>
+    <link rel="stylesheet" href="voice.css" />
+    <script src="voice.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <strong>Pinpoint</strong>
+      <h1 aria-live="polite">Opening dictation…</h1>
+      <p id="disclosure">
+        Your browser may send audio to its speech service. Pinpoint adds only the final text to your
+        draft.
+      </p>
+      <button type="button" id="start" aria-describedby="disclosure" hidden>Start listening</button>
+      <button type="button" id="stop">Cancel</button>
+    </main>
+  </body>
+</html>
