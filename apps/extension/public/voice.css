@@ -1,0 +1,59 @@
+body {
+  color-scheme: dark;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  background: #111114;
+  color: white;
+  margin: auto;
+  min-height: 100vh;
+  display: grid;
+  align-items: center;
+  max-width: 32rem;
+}
+
+main {
+  padding: 24px;
+}
+
+strong,
+.listening h1 {
+  color: #ff88bd;
+}
+
+h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  margin: 20px 0 8px;
+}
+
+p {
+  margin: 0 0 24px;
+  color: #d2d2da;
+}
+
+button {
+  min-height: 44px;
+  margin: 0 6px 6px 0;
+  border: 0;
+  border-radius: 14px;
+  padding: 10px 18px;
+  color: inherit;
+  background: #303037;
+  font: inherit;
+  cursor: pointer;
+}
+
+#start,
+.listening #stop {
+  background: #c70066;
+}
+
+button:hover {
+  filter: brightness(1.1);
+}
+
+button:focus-visible {
+  outline: 2px solid #ff88bd;
+  outline-offset: 3px;
+}
