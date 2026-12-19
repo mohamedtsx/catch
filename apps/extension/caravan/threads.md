@@ -12,3 +12,7 @@
 - Full reloads require a new action click. That is the tradeoff for `activeTab`.
   An existing note is protected from accidental erasure: empty edits fail,
   Escape cancels, explicit Delete confirms.
+- Evaluated [Store](https://tanstack.com/store/latest/docs/overview) and
+  [Redact](https://tanstack.com/redact/latest/docs/overview). React state and
+  Chrome change events cover this single overlay. A different rendering runtime
+  would need new compatibility checks. Keep Gamila's React runtime.

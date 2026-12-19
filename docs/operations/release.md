@@ -1,0 +1,19 @@
+# Release and publication
+
+1. Build from the reviewed revision with the frozen lockfile. Run the checks
+   in [README](../../README.md) and `pnpm audit`. Verify the ZIP from `release/`
+   using `sha256sum -c pinpoint-1.0.0.zip.sha256`. Load the extracted folder in a
+   disposable Chrome profile. Keep the previous known-good ZIP for rollback.
+2. Run the [microphone checklist](../engineering/voice.md), keyboard and screen
+   reader review, file-access toggle and restricted-page checks in stable Chrome.
+   Test the oldest supported version before asserting full Chrome 116 coverage.
+3. Before public distribution, confirm publisher identity, branding and support
+   contact. Host the reviewed [privacy notice](../../PRIVACY.md) at a public URL.
+   Disclose website content, URLs, interaction and speech processing in the store
+   questionnaire as applicable. Justify each of the three permissions. Prepare
+   original screenshots using a non-sensitive sample page. Review the listing
+   against Chrome Web Store policies, including originality and single purpose.
+4. Only the owner authorizes store submission. Upload the versioned ZIP with
+   `manifest.json` at the root. For a published regression, halt rollout and
+   package the prior compatible source at a higher version; verify stored notes
+   before rollout. Export JSON before uninstall; there is no import path.
