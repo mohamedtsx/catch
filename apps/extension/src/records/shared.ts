@@ -54,7 +54,13 @@ function isPreview(value: string) {
 }
 
 export const draft = v.strictObject({
-  url: v.pipe(v.string(), v.url(), v.transform(pageFor), v.maxLength(16_384)),
+  url: v.pipe(
+    v.string(),
+    v.url(),
+    v.regex(/^(?:https?|file):/i),
+    v.transform(pageFor),
+    v.maxLength(16_384),
+  ),
   comment: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(10_000)),
   viewport: v.strictObject({ width: positive, height: positive }),
   steps,

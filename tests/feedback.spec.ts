@@ -9,6 +9,7 @@ async function extension(
     action: () => Promise<void>;
     click: (name: string) => Promise<void>;
     has: (name: string) => Promise<boolean>;
+    disabled: (name: string) => Promise<boolean>;
   }) => Promise<void>,
 ) {
   const context = await chromium.launchPersistentContext("", {
@@ -49,7 +50,14 @@ async function extension(
       } = await client.send("DOM.getBoxModel", { backendNodeId });
       await page.mouse.click((b[0]! + b[4]!) / 2, (b[1]! + b[5]!) / 2);
     }
-    await run({ page, action, click, has: async (name) => !!(await control(name)) });
+    await run({
+      page,
+      action,
+      click,
+      has: async (name) => !!(await control(name)),
+      disabled: async (name) =>
+        !!(await control(name))?.properties?.some((p) => p.name === "disabled" && p.value.value),
+    });
     expect(errors).toEqual([]);
   } finally {
     await page.screenshot({ path: test.info().outputPath("last.png") }).catch(() => {});
@@ -202,7 +210,7 @@ test("type a live note over a focus-trapped sheet without editing the site", asy
 });
 
 test("save a dialog note on the current route after in-app navigation", async () => {
-  await extension(async ({ page, action, click, has }) => {
+  await extension(async ({ page, action, click, has, disabled }) => {
     await page.route("https://site.test/**", (route) =>
       route.fulfill({
         contentType: "text/html",
@@ -228,11 +236,22 @@ test("save a dialog note on the current route after in-app navigation", async ()
     await page.keyboard.press("End");
     await page.keyboard.type(" by category");
     await page.evaluate(() => history.replaceState({}, "", "/coupons/43"));
-    await click("Save feedback");
-    await expect
-      .poll(() => has("The page changed. Return to the original page and save again."))
-      .toBe(true);
+    await expect.poll(() => has("/coupons/42")).toBe(true);
+    expect(await disabled("Save feedback")).toBe(true);
+    expect(await disabled("Pick another target")).toBe(true);
+    expect(await has("Return to page")).toBe(false);
+    expect(await has("Pick a target here")).toBe(false);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => has("Copy draft")).toBe(true);
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await click("Copy draft");
+    await expect.poll(() => has("Draft copied.")).toBe(true);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "Group the invitation details by category",
+    );
     await page.evaluate(() => history.replaceState({}, "", "/coupons/42"));
+    await expect.poll(() => has("Copy draft")).toBe(false);
+    expect(await disabled("Save feedback")).toBe(false);
     await click("Save feedback");
     await expect.poll(() => has("Edit note 1")).toBe(true);
     await click("Review feedback");
@@ -249,6 +268,130 @@ test("save a dialog note on the current route after in-app navigation", async ()
       },
     ]);
     expect(text).not.toContain("PRIVATE");
+  });
+});
+
+test("return to an open draft through same-document history and keep pins on their paths", async () => {
+  await extension(async ({ page, action, click, has }) => {
+    await page.route("https://site.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><button style="width:140px;height:60px">Orders</button>`,
+      }),
+    );
+    await page.goto("https://site.test/");
+    await page.evaluate(() => history.pushState({}, "", "/orders?secret#recent"));
+    await action();
+    await expect.poll(() => has("Select")).toBe(true);
+    await page.mouse.click(60, 35);
+    await expect.poll(() => has("Comment")).toBe(true);
+    await page.keyboard.type("Move orders");
+    await page.evaluate(() => history.pushState({}, "", "/orders/1"));
+    await expect.poll(() => has("Return to page")).toBe(true);
+    await page.keyboard.press("Enter");
+    await click("Return to page");
+    await expect(page).toHaveURL("https://site.test/orders?secret#recent");
+    await expect.poll(() => has("Return to page")).toBe(false);
+    await page.evaluate(() => history.replaceState({}, "", "/orders?sort=asc#list"));
+    await click("Save feedback");
+    await expect.poll(() => has("Edit note 1")).toBe(true);
+    await page.goForward();
+    await expect.poll(() => has("Edit note 1")).toBe(false);
+    await page.goBack();
+    await click("Edit note 1");
+    await click("Pick another target");
+    await click("Browse page");
+    await page.evaluate(() => history.pushState({}, "", "/settings"));
+    await expect.poll(() => has("Return to page")).toBe(true);
+    expect(await has("Pick a target here")).toBe(false);
+    await page.goBack();
+    await expect.poll(() => has("Return to page")).toBe(false);
+    await click("Save feedback");
+    await click("Review feedback");
+    await expect.poll(() => has("Move orders")).toBe(true);
+    expect(await has("Resolve note 2")).toBe(false);
+  });
+});
+
+test("explicitly pick a fresh target on a sibling route without losing draft text or steps", async ({}, info) => {
+  await extension(async ({ page, action, click, has }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.route("https://site.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><button style="width:140px;height:60px">First</button>`,
+      }),
+    );
+    await page.goto("https://site.test/orders/1?secret#hidden");
+    await action();
+    await expect.poll(() => has("Select")).toBe(true);
+    await page.mouse.click(60, 35);
+    await expect.poll(() => has("Comment")).toBe(true);
+    await page.keyboard.type("Move this action");
+    await click("Target details");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("Open an order");
+    await page.evaluate(() => {
+      history.pushState({}, "", "/orders/2?token=PRIVATE");
+      document.querySelector("button")!.textContent = "Second";
+    });
+    await expect.poll(() => has("Pick a target here")).toBe(true);
+    await page.screenshot({ path: info.outputPath("draft-recovery.png") });
+    await click("Pick a target here");
+    await page.keyboard.press("Escape");
+    await click("Pick a target here");
+    await page.mouse.click(60, 35);
+    await expect.poll(() => has("Second")).toBe(true);
+    await click("Save feedback");
+    await click("Review feedback");
+    const pending = page.waitForEvent("download");
+    await click("JSON");
+    const text = Buffer.concat(
+      await (await (await pending).createReadStream()).toArray(),
+    ).toString();
+    expect(JSON.parse(text)).toMatchObject([
+      {
+        url: "https://site.test/orders/2",
+        comment: "Move this action",
+        steps: "Open an order",
+        target: { identity: { name: "Second" } },
+      },
+    ]);
+    expect(text).not.toMatch(/secret|hidden|PRIVATE|First/);
+  });
+});
+
+test("pause frozen feedback while the live page is on another path", async () => {
+  await extension(async ({ page, action, click, has }) => {
+    await page.route("https://site.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><button style="width:140px;height:60px">Shipping</button>`,
+      }),
+    );
+    await page.goto("https://site.test/orders");
+    await action();
+    await expect.poll(() => has("Select")).toBe(true);
+    await page.keyboard.press("Alt+Shift+z");
+    await expect.poll(() => has("Resume")).toBe(true);
+    await page.mouse.click(60, 35);
+    await expect.poll(() => has("Captured view of Shipping")).toBe(true);
+    await page.keyboard.type("Clarify shipping");
+    await page.evaluate(() => history.pushState({}, "", "/orders/1"));
+    await expect.poll(() => has("Return to page")).toBe(true);
+    expect(await has("Pick a target here")).toBe(false);
+    await page.keyboard.press("Enter");
+    await click("Return to page");
+    await expect.poll(() => has("Return to page")).toBe(false);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => has("Edit note 1")).toBe(true);
+    await page.goForward();
+    await expect.poll(() => has("Return to the captured page or resume browsing.")).toBe(true);
+    expect(await has("Edit note 1")).toBe(false);
+    await click("Resume");
+    await click("Review feedback");
+    await expect.poll(() => has("Clarify shipping")).toBe(true);
+    expect(await has("Resolve note 2")).toBe(false);
   });
 });
 

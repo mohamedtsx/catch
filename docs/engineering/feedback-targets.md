@@ -43,8 +43,10 @@ Choosing another target keeps the editor mounted. Use
 pointer selection or the keyboard picker (left/right, then Enter); Escape
 returns to the form. Browse page allows reopening a live sheet or menu without
 discarding the draft. Selecting another target preserves the comment and manual
-reproduction steps. The replacement is saved on the same page with the note’s
-existing revision check. Retargeting a saved capture removes its obsolete
+reproduction steps. A saved note stays on the same page with its existing
+revision check. A new live draft can follow an explicit selection on a different
+path during [draft recovery](records.md#navigation-and-draft-recovery--task-023).
+Retargeting a saved capture removes its obsolete
 preview; when selecting again in a currently frozen view, the new crop still
 requires explicit local retention. Quick capture has the original element
 hierarchy and lets reviewers mark a different area of the frozen pixels.

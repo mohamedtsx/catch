@@ -36,8 +36,14 @@ pnpm build
   In the editor use **Alt+↑ / ↓** for the hierarchy or click the pink **+**
   or note number to pick another target. **A** draws an area.
 - Type a comment. **Enter** saves, **Shift+Enter** adds a line, **Esc** cancels.
-  Click a numbered pin to edit or delete. Unsaved text is lost on navigation,
-  extension toggle or reload. Save before leaving.
+  Click a numbered pin to edit or delete. Save before a full page load, reload
+  or closing Catch. These end the editing session.
+- If the site changes paths while the editor stays open, Catch keeps your draft
+  and shows the path where you started. **Return to page** appears when that
+  history entry is still available in the same document. You can **Copy draft**
+  to keep the comment and steps. For a new live note, **Pick a target here**
+  lets you use that text on the new page. Saved notes and frozen captures stay
+  on their original paths.
 - **B** lets the page handle clicks. After a full navigation, click Catch again.
   **F** reviews notes for the site. Pins match the page path and original width
   within 3 CSS pixels. Review includes other widths and resolved notes.

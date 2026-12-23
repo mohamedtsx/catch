@@ -12,7 +12,7 @@ import {
 } from "./shared";
 
 const conflict = "These notes changed in another tab. Review the latest notes and try again.";
-const wrongPage = "The page changed. Return to the original page and save again.";
+const unverified = "Catch couldn’t verify this tab. Copy any draft text before reopening Catch.";
 
 async function write(message: unknown, sender: chrome.runtime.MessageSender) {
   const parsed = v.safeParse(request, message);
@@ -27,12 +27,9 @@ async function write(message: unknown, sender: chrome.runtime.MessageSender) {
   }
   const { site, change } = parsed.output;
   const tab = senderTab(sender);
-  if (
-    !tab ||
-    siteFor(tab.url) !== site ||
-    ("draft" in change && change.draft.url !== pageFor(tab.url))
-  )
-    return wrongPage;
+  if (!tab || siteFor(tab.url) !== site) return unverified;
+  if ("draft" in change && change.draft.url !== pageFor(tab.url))
+    return "Catch couldn’t confirm the draft’s page. Check the address and try saving again.";
 
   const data = await readSite(site);
   const revision = data.revision + 1;
@@ -57,7 +54,8 @@ async function write(message: unknown, sender: chrome.runtime.MessageSender) {
     } else if (change.type === "status") {
       data.notes[index] = { ...note, status: change.status, revision };
     } else {
-      if (note.url !== change.draft.url) return wrongPage;
+      if (note.url !== change.draft.url)
+        return "This note belongs to another page. Open it from Review to edit it.";
       data.notes[index] = {
         ...change.draft,
         id: note.id,
@@ -87,7 +85,7 @@ export function registerRecords(): void {
     if (!v.is(v.object({ channel: v.literal(channel) }), message)) return;
     tail = tail
       .then(() => write(message, sender))
-      .then(respond, (error) => respond(error instanceof TypeError ? wrongPage : readError))
+      .then(respond, () => respond(readError))
       .catch(() => {
         // A closed message port must not block the next tab's write.
       });

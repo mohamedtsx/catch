@@ -6,7 +6,7 @@ import { bounds, describeElement, visibleTarget } from "../capture";
 import { crop, type Frame } from "../capture/frame";
 import type { Draft, Note, Target } from "../model";
 import { NoteTitle } from "../NoteTitle";
-import { stepsLimit } from "../records";
+import { pageFor, stepsLimit } from "../records";
 import { targetLabel } from "../target-label";
 import { startVoice } from "../voice";
 import { Outline, type Pick, type View } from "../capture/Selection";
@@ -15,6 +15,7 @@ import type { Preferences } from "../voice/Options";
 export type Session = Pick & {
   note?: Note;
   url: string;
+  entryKey: string | undefined;
   viewport: Draft["viewport"];
   retargeted?: boolean;
 };
@@ -22,6 +23,7 @@ type Props = {
   session: Session;
   frame: Frame | null;
   view: View;
+  away: boolean;
   prefs: Preferences;
   changingTarget: boolean;
   chooseTarget: () => void;
@@ -30,9 +32,75 @@ type Props = {
   save: (draft: Draft) => Promise<void>;
   remove: () => Promise<void>;
 };
+
+// Never reload the document to recover a draft. replaceState can reuse a key
+// for a different path, so verify the entry again at the time of the click.
+function originalEntry({ entryKey, url }: Session) {
+  const entry = window.navigation?.entries().find((entry) => entry.key === entryKey);
+  return entry?.sameDocument && entry.url && pageFor(entry.url) === url ? entry : null;
+}
+
+function DraftRecovery({
+  session,
+  text,
+  steps,
+  pickHere,
+  focusComment,
+}: {
+  session: Session;
+  text: string;
+  steps: string;
+  pickHere: (() => void) | undefined;
+  focusComment: () => void;
+}) {
+  const [status, setStatus] = useState("");
+  const path = new URL(session.url).pathname;
+  const canReturn = !!originalEntry(session);
+  async function goBack() {
+    const entry = originalEntry(session);
+    try {
+      if (!entry) throw new Error();
+      await window.navigation.traverseTo(entry.key).finished;
+      focusComment();
+    } catch {
+      setStatus("Couldn’t return. Copy your draft before leaving this page.");
+    }
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText([text, steps].filter(Boolean).join("\n\n"));
+      setStatus("Draft copied.");
+    } catch {
+      setStatus("Clipboard unavailable. Select and copy the text manually.");
+    }
+  }
+  return (
+    <div className="recovery">
+      <p role="status" className="wrap-anywhere line-clamp-2" title={path}>
+        To save this draft, return to <bdi>{path}</bdi>.
+      </p>
+      <div className="row flex-wrap">
+        {canReturn && (
+          <button className="primary" onClick={goBack}>
+            Return to page
+          </button>
+        )}
+        {pickHere && (
+          <button className={canReturn ? "" : "primary"} onClick={pickHere}>
+            Pick a target here
+          </button>
+        )}
+        {(text || steps) && <button onClick={copy}>Copy draft</button>}
+      </div>
+      {status && <p role="status">{status}</p>}
+    </div>
+  );
+}
+
 export function Editor({
   session,
   view,
+  away,
   frame,
   prefs,
   changingTarget,
@@ -73,9 +141,13 @@ export function Editor({
     () => moment?.preview ?? (frame && crop(frame, target.rect)),
     [moment, frame, target],
   );
-  const live = !frame && visibleTarget(target);
+  const live = !away && !frame && visibleTarget(target);
   const rect =
-    frame || (target.type === "area" && !moment) ? target.rect : live ? bounds(live) : null;
+    frame || (!away && target.type === "area" && !moment)
+      ? target.rect
+      : live
+        ? bounds(live)
+        : null;
   useLayoutEffect(() => {
     const el = panel.current;
     if (!el || changingTarget) return;
@@ -119,6 +191,7 @@ export function Editor({
     return () => stop.current?.();
   }, [prefs.voice, prefs.auto, note]);
   function changeTarget(next: number) {
+    if (away || session.url !== pageFor(location.href)) return;
     const el = trail[next];
     if (!el || (el instanceof Element && !el.isConnected)) return;
     chooseAncestor({
@@ -129,8 +202,12 @@ export function Editor({
     setRetainedTarget(undefined);
     input.current?.focus({ preventScroll: true });
   }
+  function pickTarget() {
+    stop.current?.();
+    chooseTarget();
+  }
   async function submit(deleting = false) {
-    if (busy) return;
+    if (busy || (!deleting && (away || session.url !== pageFor(location.href)))) return;
     if (!deleting && !text.trim()) {
       setError("Write a comment before saving.");
       input.current?.focus();
@@ -194,11 +271,8 @@ export function Editor({
             className="number"
             aria-label="Pick another target"
             title="Pick another target"
-            disabled={busy}
-            onClick={() => {
-              stop.current?.();
-              chooseTarget();
-            }}
+            disabled={busy || away}
+            onClick={pickTarget}
           >
             {note?.id ?? "+"}
           </button>
@@ -207,7 +281,16 @@ export function Editor({
             <X />
           </button>
         </div>
-        {!rect && (
+        {away && (
+          <DraftRecovery
+            session={session}
+            text={text}
+            steps={steps}
+            pickHere={note || frame || busy ? undefined : pickTarget}
+            focusComment={() => input.current?.focus({ preventScroll: true })}
+          />
+        )}
+        {!away && !rect && (
           <p role="status">
             {target.type === "area" ? "Area from a frozen view" : "Target hidden or changed"} ·
             {note ? "Editing the saved feedback." : "You can keep this target or choose another."}
@@ -304,7 +387,7 @@ export function Editor({
           <span className="flex-1" />
           <button
             className="primary size-8 p-0!"
-            disabled={busy}
+            disabled={busy || away}
             aria-label="Save feedback"
             title="Save · Enter"
             onClick={() => void submit()}

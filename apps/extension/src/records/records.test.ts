@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import type { Draft } from "../model";
 import { json, markdown, mutate, pageFor, siteFor, watchNotes } from "./index";
-import { keyFor, type SiteRecord } from "./shared";
+import { channel, keyFor, type SiteRecord } from "./shared";
 import { registerRecords } from "./worker";
 
 const url = "https://example.test/one";
@@ -77,11 +77,11 @@ it("limits edits to the saved page and status/deletion to the sender site", asyn
   await add();
   const { id, revision } = data.notes[0]!;
   sender.tab.url = "https://other.test/";
-  await expect(mutate({ type: "delete", id, revision })).rejects.toThrow("page changed");
+  await expect(mutate({ type: "delete", id, revision })).rejects.toThrow("verify this tab");
   sender.url = sender.tab.url = "https://example.test/two";
   const moved = { ...draft, url: sender.url };
   await expect(mutate({ type: "edit", id, revision, draft: moved })).rejects.toThrow(
-    "page changed",
+    "belongs to another page",
   );
   await mutate({ type: "status", id, revision, status: "resolved" });
   expect(data.notes[0]?.status).toBe("resolved");
@@ -93,13 +93,60 @@ it("uses the current same-site tab path for drafts and rejects the old document 
   const current = "https://example.test/two";
   sender.tab.url = `${current}?token=private#dialog`;
   vi.stubGlobal("location", { href: sender.tab.url });
-  await expect(add()).rejects.toThrow("page changed");
+  await expect(add()).rejects.toThrow("confirm the draft’s page");
   await mutate({ type: "add", draft: { ...draft, url: current } });
   expect(data.notes).toMatchObject([{ url: current }]);
   sender.url = "https://other.test/one";
   await expect(mutate({ type: "add", draft: { ...draft, url: current } })).rejects.toThrow(
-    "page changed",
+    "verify this tab",
   );
+  expect(data.revision).toBe(1);
+});
+
+it("rejects unverified tabs separately from path mismatches without writing", async () => {
+  for (const href of [
+    "",
+    "not a URL",
+    "chrome://settings/",
+    "http://example.test/one",
+    "https://child.example.test/one",
+    "https://example.test:8443/one",
+  ]) {
+    sender.tab.url = href;
+    await expect(add()).rejects.toThrow("verify this tab");
+  }
+  sender.url = sender.tab.url = "https://other.test/one";
+  await expect(add()).rejects.toThrow("verify this tab");
+  sender.url = "file:///one";
+  sender.tab.url = "file:///two";
+  vi.stubGlobal("location", { href: sender.tab.url });
+  await expect(mutate({ type: "add", draft: { ...draft, url: sender.tab.url } })).rejects.toThrow(
+    "verify this tab",
+  );
+  expect(data.revision).toBe(0);
+});
+
+it("keeps exact path boundaries across child, sibling and history navigation", async () => {
+  for (const path of ["/one/child", "/one/other", "/one/", "/One", "/one"]) {
+    const current = `https://example.test${path}`;
+    sender.tab.url = `${current}?token=private#dialog`;
+    vi.stubGlobal("location", { href: sender.tab.url });
+    if (current !== url) await expect(add()).rejects.toThrow("confirm the draft’s page");
+    await mutate({ type: "add", draft: { ...draft, url: `${current}?another#section` } });
+    expect(data.notes.at(-1)?.url).toBe(current);
+  }
+  expect(data.revision).toBe(5);
+});
+
+it("reports unsupported draft URLs as invalid input and keeps the queue usable", async () => {
+  const result = await chrome.runtime.sendMessage({
+    channel,
+    site: siteFor(url),
+    change: { type: "add", draft: { ...draft, url: "chrome://settings/" } },
+  });
+  expect(result).toContain("Invalid note or page details");
+  expect(data.revision).toBe(0);
+  await add();
   expect(data.revision).toBe(1);
 });
 

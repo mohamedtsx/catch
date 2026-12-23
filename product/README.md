@@ -21,6 +21,10 @@ Reimplement observed workflows with independent branding and assets.
   credentials. Review across paths grouped by path and viewport width. Edit,
   resolve, reopen, delete, inspect technical details and confirm site-wide clear.
   Retain unsaved text on failure. Never silently overwrite concurrent edits.
+  In-app navigation before selection uses the current path. If the path changes
+  during editing, keep the draft, identify its path and pause saving until
+  return or explicit selection of a new live target for an unsaved note.
+  Keep saved notes and captures on their original paths. Full loads end the session.
 - **P4 Share.** Copy open notes as structured Markdown for coding tools, download
   the same Markdown or all notes including resolved as JSON. Treat web content
   as untrusted, make clipboard failures actionable and never upload reports.

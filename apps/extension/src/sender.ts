@@ -10,10 +10,16 @@ export function senderTab({ id, frameId, tab, url }: chrome.runtime.MessageSende
     !tab?.url ||
     tab.id === undefined ||
     !Number.isSafeInteger(tab.id) ||
-    tab.id < 0 ||
-    siteFor(url) !== siteFor(tab.url) ||
-    (url.startsWith("file:") && pageFor(url) !== pageFor(tab.url))
+    tab.id < 0
   )
     return;
+  try {
+    const site = siteFor(url);
+    if (site !== siteFor(tab.url) || (site === "file://" && pageFor(url) !== pageFor(tab.url)))
+      return;
+  } catch {
+    // A malformed or unsupported browser URL cannot authorize a write or capture.
+    return;
+  }
   return { id: tab.id, url: tab.url, active: tab.active, windowId: tab.windowId };
 }

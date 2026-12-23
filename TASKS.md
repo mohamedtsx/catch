@@ -24,5 +24,6 @@
 | TASK-020 | lead / fix/remove-title-menu | Plain editor title, retarget via the note marker | done · [editor](docs/engineering/feedback-targets.md#editor-and-export) |
 | TASK-021 | lead / fix/single-line-note-title | Keep title and muted context on one line in the editor and Review | done · [verification](docs/engineering/feedback-targets.md#verification) |
 | TASK-022 | lead / fix/dialog-note-save | Save dialog notes and capture the current route after in-app navigation | done · [verification](docs/engineering/records.md#verification) |
+| TASK-023 | lead / fix/navigation-drafts | Distinguish navigation failures, preserve in-app drafts and offer safe return or fresh selection | done locally · [cases and verification](docs/engineering/records.md#navigation-and-draft-recovery--task-023) |
 
-See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-023.
+See [requirements](product/README.md) and [contracts](docs/README.md). Next: TASK-024.

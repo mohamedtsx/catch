@@ -258,6 +258,15 @@ summary {
 .editor .row {
   gap: 2px;
 }
+.recovery {
+  margin-block: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.recovery button {
+  padding: 5px 9px;
+  font-size: 12px;
+}
 .editor .number {
   min-width: 24px;
   min-height: 24px;

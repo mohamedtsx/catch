@@ -32,6 +32,7 @@ const modes = [
   ["Browse", Hand, "B"],
 ] as const;
 const prefsKey = "pinpoint.preferences";
+const frozenAway = "Return to the captured page or resume browsing.";
 
 export function App({ close }: { close: () => void }) {
   const [live, setView] = useState(measure);
@@ -51,7 +52,12 @@ export function App({ close }: { close: () => void }) {
   }, []);
   function pick(selection: Pick, at: View) {
     const { url, width, height } = at;
-    setSession({ ...selection, url, viewport: { width, height } });
+    setSession({
+      ...selection,
+      url,
+      entryKey: window.navigation?.currentEntry?.key,
+      viewport: { width, height },
+    });
   }
   const { surface, frame, take, pending, resume } = useFrame(
     !panel && !session,
@@ -61,6 +67,7 @@ export function App({ close }: { close: () => void }) {
     notify,
   );
   const view = frame?.view ?? live;
+  const pausedFrame = frame && frame.view.url !== live.url;
   const trackElements =
     !session &&
     notes.some(
@@ -84,6 +91,18 @@ export function App({ close }: { close: () => void }) {
     return observeSurfaceOpeners();
   }, []);
   useEffect(() => {
+    // Track the live path even when a frozen view owns the displayed coordinates.
+    let url = pageFor(location.href);
+    function navigate() {
+      const next = measure();
+      if (next.url !== url) setChangingTarget(null);
+      url = next.url;
+      setView(next);
+    }
+    window.navigation?.addEventListener("currententrychange", navigate);
+    return () => window.navigation?.removeEventListener("currententrychange", navigate);
+  }, []);
+  useEffect(() => {
     if (frame) return;
     let raf = 0;
     function refresh() {
@@ -97,8 +116,6 @@ export function App({ close }: { close: () => void }) {
     const { signal } = events;
     window.addEventListener("scroll", refresh, { capture: true, signal });
     window.addEventListener("resize", refresh, { signal });
-    const navigation = (window as Window & { navigation?: EventTarget }).navigation;
-    navigation?.addEventListener("currententrychange", refresh, { signal });
     refresh();
     const observer = new MutationObserver(refresh);
     if (trackElements) {
@@ -217,12 +234,13 @@ export function App({ close }: { close: () => void }) {
       trail: el ? hierarchy(el) : [],
       note,
       url: note.url,
+      entryKey: window.navigation?.currentEntry?.key,
       viewport: note.viewport,
     });
   }
   const note = session?.note;
   const selection = changingTarget ?? (!session && !panel ? mode : null);
-  const selectionMode = selection === "Browse" ? null : selection;
+  const selectionMode = pausedFrame || selection === "Browse" ? null : selection;
   const canPickElement = !frame || Boolean(frame.targets?.trails.length);
   const content = (
     <div
@@ -235,7 +253,7 @@ export function App({ close }: { close: () => void }) {
     >
       {selectionMode && (
         <Selection
-          key={selectionMode}
+          key={`${selectionMode}:${view.url}`}
           mode={selectionMode}
           view={view}
           hint={notify}
@@ -245,17 +263,24 @@ export function App({ close }: { close: () => void }) {
           pick={(selection) => {
             if (pending) return;
             const at = frame?.view ?? measure();
+            if (view.url !== pageFor(location.href)) {
+              setChangingTarget(null);
+              notify(frame ? frozenAway : "Choose a target on this page.");
+              return;
+            }
             if (!changingTarget) {
               pick(selection, at);
               return;
             }
-            if (!session || session.url !== at.url || session.url !== pageFor(location.href)) {
-              notify("The page changed. Return to the original page to choose a target.");
+            if (!session || ((note || frame) && session.url !== at.url)) {
+              setChangingTarget(null);
               return;
             }
             setSession({
               ...session,
               ...selection,
+              url: at.url,
+              entryKey: window.navigation?.currentEntry?.key,
               viewport: { width: at.width, height: at.height },
               retargeted: true,
             });
@@ -265,6 +290,7 @@ export function App({ close }: { close: () => void }) {
       )}
       {!session &&
         !pending &&
+        !pausedFrame &&
         open
           .filter(
             (n) =>
@@ -287,6 +313,7 @@ export function App({ close }: { close: () => void }) {
         <Editor
           session={session}
           view={view}
+          away={session.url !== live.url}
           prefs={prefs}
           changingTarget={!!changingTarget}
           chooseTarget={() => setChangingTarget(canPickElement ? "Select" : "Area")}
@@ -336,6 +363,7 @@ export function App({ close }: { close: () => void }) {
       <div className="dock fixed flex flex-col items-center gap-2">
         <div className="notice" role="status">
           {failed ||
+            (pausedFrame && !session && frozenAway) ||
             toast ||
             (changingTarget
               ? changingTarget === "Select"
@@ -409,6 +437,7 @@ export function App({ close }: { close: () => void }) {
                   <button
                     key={name}
                     aria-label={name}
+                    disabled={!!pausedFrame}
                     aria-pressed={mode === name}
                     title={`${name} · ${key}`}
                     onClick={() => choose(name)}
