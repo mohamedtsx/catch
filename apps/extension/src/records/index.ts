@@ -11,6 +11,7 @@ import {
 } from "./shared";
 
 export { pageFor, siteFor };
+export { stepsLimit } from "./shared";
 export { groupNotes, json, markdown } from "./report";
 
 // The site-wide clear has no note ID. Use the version delivered to this tab.

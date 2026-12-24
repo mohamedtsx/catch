@@ -33,10 +33,17 @@ pnpm build
 ## Give feedback
 
 - **V** selects an element. Hover, press **↑ / ↓** to refine the target and click.
-  In the editor use the target menu or **Alt+↑ / ↓**. **A** draws an area.
+  In the editor use **Alt+↑ / ↓** for the hierarchy or click the pink **+**
+  or note number to pick another target. **A** draws an area.
 - Type a comment. **Enter** saves, **Shift+Enter** adds a line, **Esc** cancels.
-  Click a numbered pin to edit or delete. Unsaved text is lost on navigation,
-  extension toggle or reload. Save before leaving.
+  Click a numbered pin to edit or delete. Save before a full page load, reload
+  or closing Catch. These end the editing session.
+- If the site changes paths while the editor stays open, Catch keeps your draft
+  and shows the path where you started. **Return to page** appears when that
+  history entry is still available in the same document. You can **Copy draft**
+  to keep the comment and steps. For a new live note, **Pick a target here**
+  lets you use that text on the new page. Saved notes and frozen captures stay
+  on their original paths.
 - **B** lets the page handle clicks. After a full navigation, click Catch again.
   **F** reviews notes for the site. Pins match the page path and original width
   within 3 CSS pixels. Review includes other widths and resolved notes.
@@ -49,19 +56,23 @@ pnpm build
 
 ### Comment on a dropdown, tooltip or other temporary state
 
-Press **B** to browse, open the menu, and keep the pointer over the item.
-Choose one of these commands while the item is still visible:
+Both shortcuts work in **Select**, **Area** and **Browse** while Catch is active
+and its editor and panels are closed. If you need to click or hover on the
+website to open a menu, press **B** first. Keep the pointer over the item.
 
 - **Alt+Shift+Q** captures the hovered or keyboard-focused element and opens
   the editor. Save or cancel to return to Browse.
-- **Alt+Shift+Z** freezes the visible tab. Select an element or press **A**
+- **Alt+Shift+Z** freezes the visible tab in Select. Click an element or press **A**
   and draw an area. In frozen Select, **← / →** cycles through elements and
   **Enter** opens a note. Save several notes on the same picture. **Esc** cancels
   the current draft; **Resume** or **Esc** outside the editor returns to Browse.
   The Freeze button in Browse also works when moving the pointer is safe.
 
 Both commands take a temporary screenshot, which can include sensitive text.
-Check the outlined target before saving. Add steps such as “Account → Settings”
+Saving confirms the highlighted element. Check its outline and label first,
+especially on curved shapes, overlays and animations. If the outline is wrong
+or the page is too dense for element selection, use **A** to draw the exact area.
+Add steps such as “Account → Settings”
 to help someone reproduce it. To keep the displayed image, check **Keep this
 crop locally**. Leave it unchecked for a text-only note. The steps are shared
 in reports; images stay in this Chrome profile. For no screenshot at all,

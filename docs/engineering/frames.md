@@ -1,13 +1,17 @@
 # Quick capture and Freeze · P7–9
 
-`capture/frame.tsx` listens in Browse while Catch is active and panels are
-closed. Require a trusted command. Capture the target trail or hit map before
-moving focus. Remove Catch controls and pins from the rendered capture for
-two animation frames. Reject changes to URL, scroll or viewport during capture.
-`capture/worker.ts` authorizes the extension's top-level HTTP(S)/file sender.
+`capture/frame.tsx` listens in Select, Area and Browse while Catch is active,
+outside panels, drafts and existing captures. Require a trusted command. In
+Select and Area the pointer hits the selection plane; resolve the site at
+those coordinates on command. For Freeze, disable Catch pointer handling
+only during the synchronous hit tests. Hide the whole overlay, including
+outlines, for two animation frames before requesting pixels. Start frozen
+selection in Select. Reject changes to URL, scroll or viewport during capture.
+`capture/worker.ts` uses the [same sender checks as records](records.md)
+and the current tab URL, including after in-app navigation.
 `captureVisibleTab` takes a window ID. Check the active tab and URL on both
 sides of the call and discard the image on any activation in that window.
-Missing permission, tab switches and Chrome rate limits leave Browse usable.
+Missing permission, tab switches and Chrome rate limits leave the live mode usable.
 
 The in-memory PNG is painted in the original CSS viewport on a modal canvas.
 The page can continue to run. DOM inspection and Chrome's screenshot are
@@ -25,6 +29,15 @@ storage and omission from reports. The data can include sensitive pixels. No
 analytics, automatic redaction, uploads, debugger permission or background capture.
 
 ## Verification
+
+TASK-022 · 2026-12-19: Chromium exercised Freeze and Quick Capture after
+`replaceState` in Select. Unit tests reject mismatched sites, local file
+paths, active tab IDs and URLs, and a switch away and back during capture.
+
+TASK-016 · 2026-12-19: Chromium showed both Browse shortcuts on one line at
+320, 360, 381, 390 and 1160 CSS px. The Freeze icon measures 12px inside a
+30px-high button. Freeze and Resume worked at 320px. Screenshot details
+remain in Feedback options and the privacy notice.
 
 Use `pnpm test` for sender isolation, capture, storage and export checks. Build
 before `pnpm test:e2e`. Use synthetic pages for saved screenshots. Check native

@@ -1,16 +1,11 @@
+import { senderTab } from "../sender";
+
 // captureVisibleTab addresses a window, not a tab. Refuse stale requests and
 // discard the result if the selected tab changed while Chrome captured it.
-async function capture({ id, tab, frameId, url }: chrome.runtime.MessageSender) {
-  if (
-    id !== chrome.runtime.id ||
-    frameId !== 0 ||
-    tab?.id === undefined ||
-    !tab.active ||
-    !url ||
-    !/^(https?|file):\/\//.test(url)
-  )
-    return;
-  const { windowId, id: tabId } = tab;
+async function capture(sender: chrome.runtime.MessageSender) {
+  const tab = senderTab(sender);
+  if (!tab?.active) return;
+  const { windowId, id: tabId, url } = tab;
   let switched = false;
   function changed(info: chrome.tabs.OnActivatedInfo) {
     if (info.windowId === windowId) switched = true;

@@ -10,6 +10,7 @@ stay private. [Caravan handoff](../apps/extension/caravan/progress.md).
 P7–9: [state-aware slice and interfaces](../apps/extension/caravan/slices/02-state-aware.md),
 [frame lifecycle](engineering/frames.md), [target matching](engineering/capture.md)
 and [records](engineering/records.md).
+P10: [human-readable target details and retargeting](engineering/feedback-targets.md).
 
 - **capture** (P2): `candidate(element: Element): Element`, `hierarchy(element: Element): Element[]`
   (starts at element), `describeElement(element: Element): Target`, `describeArea(rect: Rect): Target`,

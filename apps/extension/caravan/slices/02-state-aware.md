@@ -18,7 +18,7 @@ instead of adding a permanent mode button. Test on synthetic pages only.
   live placement, checking identity, hidden state and removal. Reuse Finder.
 - `feat/moment-review` owns `src/records` and `docs/engineering/records.md`.
   Extend `draft` with optional `moment: {method:"quick"|"freeze"; capturedAt:string;
-  steps?:string; preview?:string}`. ISO timestamp; 500 UTF-16 step length;
+  steps?:string; preview?:string}`. ISO timestamp; 1,000 UTF-16 units for steps;
   JPEG data URL ≤ 160,000 characters, local only. Derive types via `model.ts`.
   Review gets a required `available:(note:Note)=>boolean` from lead. Explain
   hidden or captured-only targets, surface steps and an expandable local

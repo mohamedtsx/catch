@@ -13,7 +13,7 @@ checksums were moved to `release/archive/` before reserving `1.0.0`.
 2. Run the [microphone checklist](../engineering/voice.md), keyboard and screen
    reader review, file-access toggle and restricted-page checks in stable Chrome.
    Test the oldest supported version before asserting full Chrome 116 coverage.
-   Test Browse shortcuts with OS keyboard layouts, real hover and focus menus,
+    Test capture shortcuts in all three modes with OS keyboard layouts, hover and focus menus,
    high DPI and zoom. Check crop consent and removal, focus return and that no
    screenshot is sent to a different tab or included in exported reports.
 3. Before public distribution, confirm publisher identity, branding and support

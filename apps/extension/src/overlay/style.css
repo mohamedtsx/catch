@@ -23,7 +23,6 @@
 }
 button,
 textarea,
-select,
 dialog {
   color: inherit;
   font: inherit;
@@ -88,7 +87,6 @@ h3 {
   color: var(--subtle);
 }
 summary,
-select,
 input,
 label {
   cursor: pointer;
@@ -158,12 +156,11 @@ summary {
   inset: auto 0 18px;
 }
 .moment-tools {
-  @apply px-3 py-2 text-center;
+  @apply px-3 py-1 whitespace-nowrap;
   font-size: 12px;
 }
-.moment-tools small {
-  display: block;
-  margin-top: 4px;
+.moment-tools svg {
+  @apply size-3;
 }
 .moment-tools kbd {
   color: #ffbad9;
@@ -171,7 +168,13 @@ summary {
 }
 .moment-tools button {
   background: #303034;
-  padding-inline: 10px;
+  padding-inline: 12px;
+}
+@media (max-width: 390px) {
+  .moment-tools {
+    font-size: min(11px, 3.125vw);
+    padding-inline: 6px;
+  }
 }
 .frozen {
   position: fixed;
@@ -202,6 +205,7 @@ summary {
   border-radius: 8px;
 }
 .reference input[type="text"] {
+  width: 100%;
   color: inherit;
   font: inherit;
   cursor: text;
@@ -222,6 +226,11 @@ summary {
   min-height: 38px;
   min-width: 36px;
   padding: 8px 11px;
+}
+.retarget-toolbar {
+  max-width: calc(100vw - 20px);
+  flex-wrap: wrap;
+  justify-content: center;
 }
 .toolbar .primary {
   padding: 8px 16px;
@@ -249,26 +258,46 @@ summary {
 .editor .row {
   gap: 2px;
 }
-.editor .number {
-  margin-right: 6px;
+.recovery {
+  margin-block: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
 }
-.target,
-.truncate {
-  flex: 1;
-  min-width: 0;
-  font-weight: 700;
+.recovery button {
+  padding: 5px 9px;
   font-size: 12px;
 }
-select.target {
-  appearance: none;
+.editor .number {
+  min-width: 24px;
+  min-height: 24px;
+  margin-right: 6px;
+}
+.editor .note-title {
+  flex: 1;
+  min-width: 0;
+}
+.note-title {
+  display: block;
+  max-width: min(40ch, 100%);
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.target-context {
+  color: var(--subtle);
+  font-size: 12px;
+  font-weight: 400;
 }
 textarea {
   @apply block w-full;
-  resize: vertical;
+  field-sizing: content;
+  resize: none;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 9px 2px;
   font-size: 14px;
-  max-height: 35vh;
+  min-height: calc(2lh + 18px);
+  max-height: max(calc(2lh + 18px), 35dvh);
 }
 textarea:focus {
   outline: 0;
@@ -380,7 +409,7 @@ article .row {
   background: transparent;
   color: #ffb7da;
 }
-.note span {
+.note > span {
   white-space: pre-wrap;
 }
 article details {

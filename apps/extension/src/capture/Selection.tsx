@@ -6,11 +6,14 @@ import {
   describeArea,
   describeElement,
   hierarchy,
+  keyboardElements,
   pageHit,
+  visibleElement,
   visibleTarget,
   type FrozenTargets,
 } from "./index";
 import type { Note, Rect, Target } from "../model";
+import { targetLabel } from "../target-label";
 
 export type Mode = "Select" | "Area" | "Browse";
 export type View = { x: number; y: number; width: number; height: number; url: string };
@@ -88,30 +91,47 @@ export function Selection({
   pick,
   hint,
   frozen,
+  frame = false,
+  focus = false,
 }: {
   mode: Exclude<Mode, "Browse">;
   view: View;
   pick: (choice: Pick) => void;
   hint: (text: string) => void;
   frozen: FrozenTargets | undefined;
+  frame?: boolean;
+  focus?: boolean;
 }) {
   const [hover, setHover] = useState<{ trail: Hit[]; index: number } | null>(null);
   const [area, setArea] = useState<Rect | null>(null);
   const start = useRef<Point | null>(null);
   const plane = useRef<HTMLDivElement>(null);
-  const keyboard = frozen && mode === "Select" && frozen.trails.length > 0;
+  const keyboard = mode === "Select" && (!frame || Boolean(frozen?.trails.length));
   useLayoutEffect(() => {
-    if (keyboard) plane.current?.focus({ preventScroll: true });
-  }, [keyboard]);
+    if (focus || (keyboard && frame)) plane.current?.focus({ preventScroll: true });
+  }, [keyboard, frame, focus]);
   const current = hover?.trail[hover.index];
+  const focused =
+    current && keyboard
+      ? targetLabel(current instanceof Element ? describeElement(current, 0) : current)
+      : null;
   function step(delta: number) {
     if (hover?.trail[hover.index + delta]) setHover({ ...hover, index: hover.index + delta });
   }
   function cycle(delta: number) {
-    if (!frozen?.trails.length) return;
-    const { trails } = frozen;
-    const i = hover ? trails.findIndex((t) => t === hover.trail) : delta === 1 ? -1 : 0;
-    setHover({ trail: trails[(i + delta + trails.length) % trails.length]!, index: 0 });
+    const trails = frozen?.trails ?? keyboardElements().map(hierarchy);
+    if (!trails.length) {
+      hint("No visible controls or headings to choose.");
+      return;
+    }
+    const active = trails.findIndex((trail) => trail[0] === hover?.trail[0]);
+    const index =
+      active < 0
+        ? delta === 1
+          ? 0
+          : trails.length - 1
+        : (active + delta + trails.length) % trails.length;
+    setHover({ trail: trails[index]!, index: 0 });
   }
   useHotkeys(
     [
@@ -151,7 +171,12 @@ export function Selection({
         hint("Drag a larger area to add feedback.");
         return;
       }
-      pick({ target: frozen ? frozen.area(rect) : describeArea(rect), trail: [], index: 0 });
+      const target = frozen
+        ? frozen.area(rect)
+        : frame
+          ? ({ type: "area", label: "Area", rect } as const)
+          : describeArea(rect);
+      pick({ target, trail: [], index: 0 });
     } else {
       const trail = under(e);
       const index = hover && hover.trail[0] === trail[0] ? hover.index : 0;
@@ -167,11 +192,11 @@ export function Selection({
     <>
       <div
         ref={plane}
-        tabIndex={keyboard ? 0 : undefined}
+        tabIndex={keyboard ? 0 : focus ? -1 : undefined}
         role={keyboard ? "button" : undefined}
         aria-label={
           keyboard
-            ? "Frozen elements. Left and right arrows choose an element. Enter adds a note."
+            ? "Choose a target. Left and right arrows move between targets. Enter selects."
             : undefined
         }
         onKeyDown={(e) => {
@@ -179,10 +204,17 @@ export function Selection({
           if (e.key === "ArrowLeft" || e.key === "ArrowRight")
             cycle(e.key === "ArrowLeft" ? -1 : 1);
           else if (e.key === "Enter" || e.key === " ") {
-            const trail = hover?.trail ?? frozen.trails[0]!;
+            const trail =
+              hover?.trail ??
+              frozen?.trails[0] ??
+              keyboardElements().slice(0, 1).flatMap(hierarchy);
             const index = hover?.index ?? 0;
             const target = trail[index];
-            if (target && !(target instanceof Element)) pick({ target, trail, index });
+            if (target instanceof Element) {
+              if (visibleElement(target)) pick({ target: describeElement(target), trail, index });
+              else hint("That target is no longer visible. Choose another.");
+            } else if (target) pick({ target, trail, index });
+            else hint("No visible controls or headings to choose.");
           } else return;
           e.preventDefault();
         }}
@@ -202,7 +234,7 @@ export function Selection({
       />
       {keyboard && (
         <span className="sr-only" role="status">
-          {current && !(current instanceof Element) && `${current.label} ${current.excerpt ?? ""}`}
+          {focused && [focused.title, focused.subtitle].filter(Boolean).join(" · ")}
         </span>
       )}
       {current && (

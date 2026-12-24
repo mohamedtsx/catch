@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { candidate, describeElement, hierarchy, snapshot, type FrozenTargets } from "./index";
+import { candidate, describeElement, hierarchy, pageHit, snapshot } from "./index";
 import type { View, Pick } from "./Selection";
 import type { Draft, Rect } from "../model";
 
@@ -9,58 +9,57 @@ export type Frame = {
   image: HTMLImageElement;
   view: View;
   moment: Moment;
-  targets?: FrozenTargets;
+  targets: ReturnType<typeof snapshot> | undefined;
 };
 
-// Capture only on a deliberate Browse command. Keep the page's hover and
+// Capture only on a deliberate command. Keep the page's hover and
 // focus untouched until Chrome has returned pixels for this exact viewport.
 const paint = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 export function useFrame(
   enabled: boolean,
   measure: () => View,
   open: (pick: Pick, view: View) => void,
+  select: () => void,
   notify: (text: string) => void,
 ) {
   const [frame, setFrame] = useState<Frame | null>(null);
   const [pending, setPending] = useState(false);
-  const dock = useRef<HTMLDivElement>(null);
-  const pointer = useRef<Element | null>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     if (!enabled || frame) return;
+    const events = new AbortController();
     function track(e: Event) {
-      if (e.isTrusted && e.target instanceof Element)
-        pointer.current = e.target.closest("[data-pinpoint-root]") ? null : e.target;
+      if (e.isTrusted)
+        pointer.current = e instanceof PointerEvent ? { x: e.clientX, y: e.clientY } : null;
     }
-    window.addEventListener("pointermove", track, true);
-    window.addEventListener("pointerover", track, true);
-    window.addEventListener("focusin", track, true);
+    for (const type of ["pointermove", "pointerover", "focusin"])
+      window.addEventListener(type, track, { capture: true, signal: events.signal });
     return () => {
       pointer.current = null;
-      window.removeEventListener("pointermove", track, true);
-      window.removeEventListener("pointerover", track, true);
-      window.removeEventListener("focusin", track, true);
+      events.abort();
     };
   }, [enabled, frame]);
 
   async function take(method: Moment["method"], event: Event) {
-    const bar = dock.current;
-    if (!event.isTrusted || !enabled || !bar || bar.style.opacity || document.hidden) return;
+    const ui = surface.current;
+    if (!event.isTrusted || !enabled || !ui || ui.style.opacity || document.hidden) return;
     const view = measure();
     const href = location.href;
     const moment = { method, capturedAt: new Date().toISOString() };
     const quick = method === "quick";
-    const el = pointer.current ?? document.activeElement;
+    // Use the same hit test as live Select, even when the plane owns :hover.
+    const point = ui.querySelector(".dock:hover, .pin:hover") ? null : pointer.current;
+    const target = () => (point ? pageHit(point.x, point.y) : document.activeElement);
+    const el = target();
     if (
       quick &&
-      (!el?.isConnected ||
-        el.matches("body,html,[data-pinpoint-root]") ||
-        !el.matches(":hover,:focus") ||
-        !el.getClientRects().length)
+      (!el || el.matches("body,html,[data-pinpoint-root]") || !el.getClientRects().length)
     ) {
       notify("Hover or focus a page element, then press Alt+Shift+Q.");
       return;
     }
-    bar.style.opacity = "0";
+    ui.style.opacity = "0";
     setPending(true);
     try {
       const trail =
@@ -70,18 +69,21 @@ export function useFrame(
               .map((node) => describeElement(node))
           : [];
       if (quick && !trail.length) throw new Error();
-      const targets = quick ? {} : { targets: snapshot(pointer.current ?? undefined) };
+      // Hide only during hit testing; restore the plane before the next paint.
+      ui.hidden = !quick;
+      const targets = quick ? undefined : snapshot(el);
+      ui.hidden = false;
       await paint();
       await paint();
-      if (!bar.isConnected || document.hidden) return;
-      if (location.href !== href || (quick && !el?.matches(":hover,:focus"))) throw new Error();
+      if (!ui.isConnected || document.hidden) return;
+      if (location.href !== href || (quick && target() !== el)) throw new Error();
       const pixels: unknown = await chrome.runtime.sendMessage("pinpoint:frame");
       if (typeof pixels !== "string" || !pixels.startsWith("data:image/png;base64,"))
         throw new Error();
       const image = new Image();
       image.src = pixels;
       await image.decode();
-      if (!bar.isConnected || document.hidden) return;
+      if (!ui.isConnected || document.hidden) return;
       if (
         location.href !== href ||
         view.width !== innerWidth ||
@@ -90,12 +92,14 @@ export function useFrame(
         view.y !== scrollY
       )
         throw new Error();
-      setFrame({ view, image, moment, ...targets });
+      setFrame({ view, image, moment, targets });
       if (trail[0]) open({ trail, target: trail[0], index: 0 }, view);
+      else select();
     } catch {
       notify("Couldn’t capture this tab. Keep it active and still, then retry or use Select.");
     } finally {
-      bar.style.opacity = "";
+      ui.hidden = false;
+      ui.style.opacity = "";
       setPending(false);
     }
   }
@@ -111,7 +115,7 @@ export function useFrame(
       requireReset: true,
     },
   );
-  return { dock, frame, pending, take, resume: () => setFrame(null) };
+  return { surface, frame, pending, take, resume: () => setFrame(null) };
 }
 
 // A native modal goes above page popovers and isolates keyboard navigation.

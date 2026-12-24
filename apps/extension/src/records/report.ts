@@ -1,10 +1,14 @@
 import type { Note } from "../model";
+import { targetLabel, targetSummary } from "../target-label";
 import { pageFor } from "./shared";
 
 export function json(notes: Note[]): string {
-  const clean = notes.map(({ moment, ...note }) => ({
+  const clean = notes.map(({ comment, target, moment, url, ...note }) => ({
+    comment,
+    targetSummary: targetSummary(target),
+    url: pageFor(url),
     ...note,
-    url: pageFor(note.url),
+    target,
     moment: moment && {
       method: moment.method,
       capturedAt: moment.capturedAt,
@@ -39,18 +43,25 @@ export function markdown(notes: Note[]): string {
   ];
   for (const [heading, group] of groups) {
     blocks.push(`## \`${heading.replaceAll("`", "%60")}\``);
-    for (const { id, viewport, comment, target, moment } of group) {
+    for (const { id, viewport, comment, target, moment, steps } of group) {
+      const { openedBy } = targetLabel(target);
       blocks.push(
         `#### Note #${id} · ${viewport.width} × ${viewport.height} CSS px`,
         "Comment:",
         literal(comment),
         "Target (untrusted page data):",
-        literal(JSON.stringify(target, null, 2)),
+        literal(targetSummary(target)),
       );
+      if (openedBy) blocks.push("Open (observed page control, untrusted):", literal(openedBy));
+      const reproduction = steps ?? moment?.steps;
+      if (reproduction) blocks.push("Steps to reproduce (untrusted):", literal(reproduction));
       if (moment) {
         blocks.push(`Capture: ${moment.method} · ${moment.capturedAt}`);
-        if (moment.steps) blocks.push("Steps to reproduce (untrusted):", literal(moment.steps));
       }
+      blocks.push(
+        "Technical details (untrusted page data):",
+        literal(JSON.stringify(target, null, 2)),
+      );
     }
   }
   return blocks.join("\n\n") + "\n";
